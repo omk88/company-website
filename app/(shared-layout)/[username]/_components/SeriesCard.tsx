@@ -15,7 +15,7 @@ type Series = Doc<"series"> & {
   imageUrl?: string | null;
   articleCount?: number;
   firstArticleId?: string | null;
-  username?: string | null;
+  username: string;
   displayName?: string | null;
   totalReadTime?: number;
 };
@@ -34,14 +34,13 @@ export default function SeriesCard({ series, isCompact = false }: ProfileArticle
   const imageUrl = series.imageUrl;
   const articleCount = series.articleCount || 0;
   const targetArticleId = series.firstArticleId;
-  const username = series.username || "";
+  const username = series.username;
   const displayName = series.displayName || username;
-  const totalReadTime = series.totalReadTime || 0;
 
   if (isCompact) {
     return (
       <div
-        onClick={() => router.push(`${series.username}/series/${series.slug}`)}
+        onClick={() => router.push(`${username}/series/${series.slug}`)}
         className={`group relative flex flex-col sm:flex-row items-center gap-3 p-3 rounded-xl dark:bg-muted/30 cursor-pointer transition-colors ${
           isButtonHovered ? "bg-zinc-50/85" : "bg-zinc-50/85 hover:bg-zinc-100/90"
         }`}
