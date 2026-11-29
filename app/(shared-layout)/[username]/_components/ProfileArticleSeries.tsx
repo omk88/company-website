@@ -14,6 +14,14 @@ import { useCurrentUser } from "@/app/ConvexClientProvider";
 
 type ProfileData = FunctionReturnType<typeof api.profiles.getProfileByUsername>;
 
+type EnrichedSeries = Doc<"series"> & {
+  imageUrl?: string | null;
+  articleCount?: number;
+  firstArticleId?: string | null;
+  username: string;
+  displayName?: string | null;
+};
+
 interface ProfileArticleSeriesProps {
   profile: ProfileData;
   preloadedData?: any;
@@ -24,7 +32,11 @@ export function ProfileArticleSeries({ profile, preloadedData }: ProfileArticleS
   const userId = profile?.profile?.userId;
 
   const currentUser = useCurrentUser();
-  const isOwnProfile = Boolean(currentUser?.userId && profile.profile?.userId && currentUser.userId === profile.profile.userId);
+  const isOwnProfile = Boolean(
+    currentUser?.userId &&
+      profile?.profile?.userId &&
+      currentUser.userId === profile.profile.userId
+  );
 
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
     api.series.getPaginatedSeriesByAuthor,
@@ -35,20 +47,20 @@ export function ProfileArticleSeries({ profile, preloadedData }: ProfileArticleS
   const isFirstLoad = status === "LoadingFirstPage";
   const canLoadMore = status === "CanLoadMore";
 
-  const lastResultsRef = useRef<Doc<"series">[]>([]);
+  const lastResultsRef = useRef<EnrichedSeries[]>([]);
   if (results.length > 0) {
-    lastResultsRef.current = results as Doc<"series">[];
+    lastResultsRef.current = results as EnrichedSeries[];
   }
 
   const preloadedItems = Array.isArray(preloadedData)
     ? preloadedData
     : preloadedData?.page ?? [];
 
-  const displayResults =
+  const displayResults: EnrichedSeries[] =
     results.length > 0
-      ? (results as Doc<"series">[])
+      ? (results as EnrichedSeries[])
       : isFirstLoad && preloadedItems.length > 0
-      ? (preloadedItems as Doc<"series">[])
+      ? (preloadedItems as EnrichedSeries[])
       : lastResultsRef.current;
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
@@ -74,7 +86,6 @@ export function ProfileArticleSeries({ profile, preloadedData }: ProfileArticleS
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 w-full p-2">
       <div className="w-full mx-auto flex flex-col flex-1 h-full min-h-0">
-        
         {isFirstLoad && displayResults.length === 0 ? (
           <ul className="flex flex-col gap-2">
             {[1, 2, 3].map((i) => (
@@ -116,7 +127,7 @@ export function ProfileArticleSeries({ profile, preloadedData }: ProfileArticleS
                 </li>
               ))}
             </ul>
-            
+
             <div ref={loadMoreRef} className="w-full">
               {isLoading && status === "LoadingMore" && (
                 <div className="py-4 flex justify-center">

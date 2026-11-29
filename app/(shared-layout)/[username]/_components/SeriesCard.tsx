@@ -17,7 +17,6 @@ type Series = Doc<"series"> & {
   firstArticleId?: string | null;
   username: string;
   displayName?: string | null;
-  totalReadTime?: number;
 };
 
 interface ProfileArticleSeriesProps {

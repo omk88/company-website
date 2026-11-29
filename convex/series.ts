@@ -1,6 +1,7 @@
 import { paginationOptsValidator } from "convex/server";
-import { internalQuery, mutation, query } from "./_generated/server";
+import { internalQuery, mutation, query, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
+import { Doc, Id } from "./_generated/dataModel";
 
 export const getSeriesById = query({
   args: { seriesId: v.id("series") },
@@ -118,40 +119,7 @@ export const getPaginatedSeriesByAuthor = query({
       .paginate(args.paginationOpts);
 
     const enrichedPage = await Promise.all(
-      paginatedSeries.page.map(async (series) => {
-        const seriesItems = await ctx.db
-          .query("seriesItems")
-          .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
-          .collect();
-
-        const articleCount = seriesItems.length;
-
-        let storageIdToFetch = series.coverImage;
-        let firstArticleId: string | null = null;
-
-        if (articleCount > 0) {
-          seriesItems.sort((a, b) => a.order - b.order);
-          const firstBlog = await ctx.db.get(seriesItems[0].articleId);
-          
-          if (firstBlog) {
-            firstArticleId = firstBlog.blogTitleId || null;
-            if (!storageIdToFetch) {
-              storageIdToFetch = firstBlog.storageId;
-            }
-          }
-        }
-
-        const imageUrl = storageIdToFetch 
-          ? await ctx.storage.getUrl(storageIdToFetch) 
-          : null;
-
-        return {
-          ...series,
-          imageUrl,
-          articleCount,
-          firstArticleId,
-        };
-      })
+      paginatedSeries.page.map((series) => enrichSeriesDoc(ctx, series))
     );
 
     return {
@@ -160,6 +128,49 @@ export const getPaginatedSeriesByAuthor = query({
     };
   },
 });
+
+export async function enrichSeriesDoc(ctx: QueryCtx, series: Doc<"series">) {
+  const [seriesItems, authorProfile] = await Promise.all([
+    ctx.db
+      .query("seriesItems")
+      .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
+      .collect(),
+    ctx.db
+      .query("profiles")
+      .withIndex("by_userId", (q) => q.eq("userId", series.authorId))
+      .unique(),
+  ]);
+
+  const articleCount = seriesItems.length;
+
+  let storageIdToFetch: string | undefined = series.coverImage;
+  let firstArticleId: string | null = null;
+
+  if (articleCount > 0) {
+    seriesItems.sort((a, b) => a.order - b.order);
+    const firstBlog = await ctx.db.get(seriesItems[0].articleId);
+
+    if (firstBlog) {
+      firstArticleId = firstBlog.blogTitleId || null;
+      if (!storageIdToFetch) {
+        storageIdToFetch = firstBlog.storageId;
+      }
+    }
+  }
+
+  const imageUrl = storageIdToFetch
+    ? await ctx.storage.getUrl(storageIdToFetch as Id<"_storage">)
+    : null;
+
+  return {
+    ...series,
+    imageUrl,
+    articleCount,
+    firstArticleId,
+    username: authorProfile?.username ?? "",
+    displayName: authorProfile?.displayName ?? null,
+  };
+}
 
 export const getPaginatedSeries = query({
   args: {

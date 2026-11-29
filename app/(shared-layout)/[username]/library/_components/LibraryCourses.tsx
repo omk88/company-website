@@ -8,7 +8,6 @@ import { EmptyState } from "@/components/web/EmptyState";
 import { CompactSeriesCardSkeleton } from "@/components/web/LoadingSkeletons/CompactSeriesCardSkeleton";
 import { FunctionReturnType } from "convex/server";
 import { Library } from "lucide-react";
-import { useCurrentUser } from "@/app/ConvexClientProvider";
 
 type ProfileData = FunctionReturnType<typeof api.profiles.getProfileByUsername>;
 
