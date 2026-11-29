@@ -8,7 +8,7 @@ import { FunctionReturnType } from "convex/server";
 import { ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getCurrencySymbol } from "./LeftSidebarArticleSeries";
 import { SignInDialog } from "@/components/web/SignInDialog";
@@ -25,6 +25,25 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
   const [pendingCheckoutSeriesId, setPendingCheckoutSeriesId] = useState<Id<"series"> | null>(null);
 
+  const createCheckout = useAction(api.stripe.createCourseCheckoutSession);
+  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
+  const [isSignInDialogOpen, setIsSignInDialogOpen] = useState(false);
+
+  const startCheckout = useCallback(
+    async (seriesId: Id<"series">) => {
+      try {
+        setIsCheckoutLoading(true);
+        const { url } = await createCheckout({ seriesId });
+        window.location.href = url;
+      } catch (error) {
+        console.error("Checkout error:", error);
+        toast.error("Unable to start checkout. Please try again.");
+        setIsCheckoutLoading(false);
+      }
+    },
+    [createCheckout]
+  );
+
   useEffect(() => {
     if (!pendingCheckoutSeriesId || isAuthLoading) return;
 
@@ -33,13 +52,13 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
       setPendingCheckoutSeriesId(null);
       void startCheckout(seriesIdToCheckout);
     }
-  }, [pendingCheckoutSeriesId, isAuthLoading, isAuthenticated, currentUser]);
-
-  const createCheckout = useAction(api.stripe.createCourseCheckoutSession);
-  const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
-  const [isSignInDialogOpen, setIsSignInDialogOpen] = useState(false);
-
-
+  }, [
+    pendingCheckoutSeriesId,
+    isAuthLoading,
+    isAuthenticated,
+    currentUser,
+    startCheckout,
+  ]);
 
   if (!series) {
     return null;
@@ -56,21 +75,6 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
   if (!isOwnSeries && isFree) {
     return null;
   }
-
-  const startCheckout = async (seriesId: typeof series._id) => {
-    if (!seriesId) return;
-
-    try {
-      setIsCheckoutLoading(true);
-      const { url } = await createCheckout({ seriesId });
-      window.location.href = url;
-    } catch (error) {
-      console.error("Checkout failed:", error);
-      toast.error("Unable to start checkout. Please try again.");
-      console.error("Checkout error:", error);
-      setIsCheckoutLoading(false);
-    }
-  };
 
   const handlePurchase = async () => {
     if (!series._id) return;
@@ -130,7 +134,7 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
         open={isSignInDialogOpen}
         onOpenChange={setIsSignInDialogOpen}
         onSignInSuccess={() => {
-          void startCheckout(series._id);
+          setPendingCheckoutSeriesId(series._id);
         }}
       />
     </div>
