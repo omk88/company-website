@@ -3,15 +3,16 @@
 import { useCurrentUser } from "@/app/ConvexClientProvider";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
-import { useAction } from "convex/react";
+import { useAction, useConvexAuth } from "convex/react";
 import { FunctionReturnType } from "convex/server";
 import { ArrowRight, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getCurrencySymbol } from "./LeftSidebarArticleSeries";
 import { SignInDialog } from "@/components/web/SignInDialog";
+import { Id } from "@/convex/_generated/dataModel";
 
 interface PurchaseSeriesBarProps {
   series: FunctionReturnType<typeof api.series.getSeriesBySlug>;
@@ -21,9 +22,24 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
   const router = useRouter();
   const currentUser = useCurrentUser();
 
+  const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
+  const [pendingCheckoutSeriesId, setPendingCheckoutSeriesId] = useState<Id<"series"> | null>(null);
+
+  useEffect(() => {
+    if (!pendingCheckoutSeriesId || isAuthLoading) return;
+
+    if (isAuthenticated || currentUser) {
+      const seriesIdToCheckout = pendingCheckoutSeriesId;
+      setPendingCheckoutSeriesId(null);
+      void startCheckout(seriesIdToCheckout);
+    }
+  }, [pendingCheckoutSeriesId, isAuthLoading, isAuthenticated, currentUser]);
+
   const createCheckout = useAction(api.stripe.createCourseCheckoutSession);
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const [isSignInDialogOpen, setIsSignInDialogOpen] = useState(false);
+
+
 
   if (!series) {
     return null;
