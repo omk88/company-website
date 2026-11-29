@@ -843,11 +843,11 @@ export default function BlogPostForm() {
                                     control={control}
                                     rules={{ 
                                         required: "A summary is required", 
-                                        minLength: { value: 100, message: "Summary must be at least 100 characters" } 
+                                        minLength: { value: 50, message: "Summary must be at least 50 characters" } 
                                     }}
                                     render={({ field, fieldState }) => {
                                         const currentLength = field.value?.length || 0;
-                                        const minLength = 100;
+                                        const minLength = 50;
                                         const isMet = currentLength >= minLength;
 
                                         return (
