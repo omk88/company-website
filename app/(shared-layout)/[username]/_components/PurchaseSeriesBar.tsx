@@ -67,6 +67,7 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
     } catch (error) {
       console.error("Checkout failed:", error);
       toast.error("Unable to start checkout. Please try again.");
+      console.error("Checkout error:", error);
       setIsCheckoutLoading(false);
     }
   };
