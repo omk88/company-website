@@ -114,7 +114,11 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
           </Button>
         ) : (
           <div className="ml-auto flex items-center gap-3">
-            <span className="text-lg font-semibold tabular-nums">
+            <span
+              className={`text-lg font-semibold tabular-nums transition-colors ${
+                hasPurchased ? "text-muted-foreground" : ""
+              }`}
+            >
               {getCurrencySymbol(series.currency || "")}
               {series.price}
             </span>
