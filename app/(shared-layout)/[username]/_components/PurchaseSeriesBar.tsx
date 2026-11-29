@@ -3,9 +3,9 @@
 import { useCurrentUser } from "@/app/ConvexClientProvider";
 import { Button } from "@/components/ui/button";
 import { api } from "@/convex/_generated/api";
-import { useAction, useConvexAuth } from "convex/react";
+import { useAction, useConvexAuth, useQuery } from "convex/react";
 import { FunctionReturnType } from "convex/server";
-import { ArrowRight, Loader2 } from "lucide-react";
+import { ArrowRight, Check, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
@@ -28,6 +28,17 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
   const createCheckout = useAction(api.stripe.createCourseCheckoutSession);
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
   const [isSignInDialogOpen, setIsSignInDialogOpen] = useState(false);
+
+  const shouldCheckPurchase = Boolean(
+    series?._id && (isAuthenticated || currentUser)
+  );
+
+  const purchaseState = useQuery(
+    api.purchases.getPurchaseState,
+    shouldCheckPurchase && series?._id ? { seriesId: series._id } : "skip"
+  );
+
+  const hasPurchased = Boolean(purchaseState?.hasPurchased);
 
   const startCheckout = useCallback(
     async (seriesId: Id<"series">) => {
@@ -77,7 +88,7 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
   }
 
   const handlePurchase = async () => {
-    if (!series._id) return;
+    if (!series._id || hasPurchased) return;
 
     if (!currentUser) {
       setIsSignInDialogOpen(true);
@@ -113,9 +124,14 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
               size="sm"
               className="bg-green-600 text-green-50 transition hover:bg-green-900 hover:text-green-200 cursor-pointer w-fit text-base p-4 disabled:opacity-50 disabled:cursor-not-allowed"
               onClick={handlePurchase}
-              disabled={isCheckoutLoading}
+              disabled={isCheckoutLoading || hasPurchased}
             >
-              {isCheckoutLoading ? (
+              {hasPurchased ? (
+                <>
+                  <Check className="mr-2 h-4 w-4" />
+                  Course Purchased
+                </>
+              ) : isCheckoutLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Redirecting to checkout...
