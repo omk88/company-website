@@ -420,8 +420,8 @@ export default function BlogPostForm() {
     };
 
     const getCounterColor = (length: number) => {
-        if (length < 50) return "text-destructive";
-        if (length < 100) return "text-amber-500 dark:text-amber-400";
+        if (length < 25) return "text-destructive";
+        if (length < 50) return "text-amber-500 dark:text-amber-400";
         return "text-emerald-500 dark:text-emerald-400";
     };
 
