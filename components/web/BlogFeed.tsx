@@ -276,4 +276,4 @@ function CoursesFeed({
       )}
     </div>
   );
-}
+} 
