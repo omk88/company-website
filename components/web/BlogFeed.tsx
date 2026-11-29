@@ -10,6 +10,7 @@ import { BlogCardSkeleton } from "./LoadingSkeletons/BlogCardSkeleton";
 import { EmptyState } from "./EmptyState";
 import { FileSearchCorner } from "lucide-react";
 import { FunctionReturnType } from "convex/server";
+import { Doc } from "@/convex/_generated/dataModel";
 
 type PaginatedBlogsResult = FunctionReturnType<typeof api.blogs.getPaginatedPostsByType>;
 type BlogPost = PaginatedBlogsResult["page"][number];
@@ -180,6 +181,14 @@ function StandardBlogFeed({
   );
 }
 
+type EnrichedSeries = Doc<"series"> & {
+  imageUrl?: string | null;
+  articleCount?: number;
+  firstArticleId?: string | null;
+  username: string;
+  displayName?: string | null;
+};
+
 function CoursesFeed({
   searchTerm,
   activeTags,
@@ -199,20 +208,20 @@ function CoursesFeed({
   const hasActiveFilters = trimmedSearch.length > 0 || activeTags.length > 0;
 
   const canUsePreloadedData =
-    Boolean(isInitialFeed) && 
-    Boolean(preloadedData) && 
+    Boolean(isInitialFeed) &&
+    Boolean(preloadedData) &&
     !hasActiveFilters;
 
-  const preloadedItems = Array.isArray(preloadedData)
+  const preloadedItems: EnrichedSeries[] = Array.isArray(preloadedData)
     ? preloadedData
     : preloadedData?.page ?? [];
 
-  const displayResults =
+  const displayResults: EnrichedSeries[] =
     results.length > 0
-      ? results
+      ? (results as EnrichedSeries[])
       : isFirstLoad && canUsePreloadedData
       ? preloadedItems
-      : results;
+      : (results as EnrichedSeries[]);
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const isDone = status === "Exhausted";
@@ -251,7 +260,7 @@ function CoursesFeed({
       ) : (
         <>
           <ul className="flex flex-col gap-2">
-            {displayResults.map((series: SeriesItem, index: number) => (
+            {displayResults.map((series, index) => (
               <li key={series._id}>
                 <SeriesCard
                   series={series}
