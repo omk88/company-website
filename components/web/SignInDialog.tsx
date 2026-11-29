@@ -35,7 +35,7 @@ export function SignInDialog({ open, onOpenChange, onSignInSuccess }: SignInDial
                         </TabsTrigger>
                     </TabsList>
                     <div className="flex flex-col justify-start mt-4">
-                        <TabsContent value="signup"><SignUpForm onSuccess={ () => { onOpenChange(false); onSignInSuccess?.(); } } /></TabsContent>
+                        <TabsContent value="signup"><SignUpForm onSuccess={async () => { await fetch("/api/profile-callback", { cache: "no-store" }); onOpenChange(false); onSignInSuccess?.(); } } /></TabsContent>
                         <TabsContent value="signin"><SignInForm onSuccess={ () => { onOpenChange(false); onSignInSuccess?.(); } }/></TabsContent>
                     </div>
                 </Tabs>
