@@ -1,4 +1,5 @@
-import { internalMutation, mutation } from "./_generated/server";
+import { Id } from "./_generated/dataModel";
+import { internalMutation, mutation, query } from "./_generated/server";
 import { v } from "convex/values";
 
 export const recordCompletedPurchase = internalMutation({
@@ -66,5 +67,33 @@ export const recordCompletedPurchaseFromWebhook = mutation({
       stripeSessionId: args.stripeSessionId,
       status: "completed",
     });
+  },
+});
+
+export const getPurchaseState = query({
+  args: { seriesId: v.id("series") },
+  handler: async (ctx, args) => {
+
+    const identity = await ctx.auth.getUserIdentity();
+    if (!identity) return {
+      hasPurchased: false,
+      status: null,
+      purchase: null,
+    };
+
+    const purchase = await ctx.db
+      .query("purchases")
+      .withIndex("by_user_and_series", (q) =>
+        q.eq("userId", identity.subject).eq("seriesId", args.seriesId)
+      )
+      .first();
+
+    const hasPurchased = purchase?.status === "completed";
+
+    return {
+      hasPurchased,
+      status: purchase?.status ?? null,
+      purchase,
+    };
   },
 });
