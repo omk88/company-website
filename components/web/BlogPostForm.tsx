@@ -37,6 +37,7 @@ import { useGuardedMutation } from "@/hooks/useGuardedMutation";
 import { BlogImage } from "./BlogImage";
 import remarkGfm from "remark-gfm";
 import { MarkdownTable, MarkdownTableBody, MarkdownTableCell, MarkdownTableHead, MarkdownTableHeader, MarkdownTableRow } from "@/app/(shared-layout)/insights/[blogTitleId]/_components/MarkdownTable";
+import { getGradientDataUrl } from "@/data/themes";
 
 const lowlight = createLowlight();
 lowlight.register("javascript", js);
@@ -232,8 +233,20 @@ export const LivePostPreview = memo(function LivePostPreview({
     currentUser?.profile?.username ||
     "User";
 
-  const profilePic =
-    currentUser?.profile?.profilePicUrl || currentUser?.profile?.defaultProfilePic;
+    const profilePic = useMemo(() => {
+        const rawUrl = currentUser?.profile?.profilePicUrl;
+        if (rawUrl && rawUrl.trim().length > 0) {
+            return rawUrl;
+        }
+        if (!currentUser?.profile?.themeName) {
+            return null;
+        }
+        return getGradientDataUrl(currentUser?.profile?.themeName, currentUser?.profile?.avatarVariant || 0);
+        }, [
+            currentUser?.profile?.profilePicUrl,
+            currentUser?.profile?.themeName,
+            currentUser?.profile?.avatarVariant || 0,
+    ]);
 
   const [currentDate, setCurrentDate] = useState<string>("");
 

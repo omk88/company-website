@@ -1363,13 +1363,11 @@ export const getBlogWithAuthorPosts = query({
       blogImageUrl,
       resolvedVideoUrl,
       profilePicUrl,
-      defaultProfilePicUrl,
       authorPostsWithImages,
     ] = await Promise.all([
       blog.storageId ? ctx.storage.getUrl(blog.storageId) : Promise.resolve(null),
       blog.videoStorageId ? ctx.storage.getUrl(blog.videoStorageId) : Promise.resolve(null),
       authorProfile?.profilePic ? ctx.storage.getUrl(authorProfile.profilePic) : Promise.resolve(null),
-      authorProfile?.defaultProfilePic ? ctx.storage.getUrl(authorProfile.defaultProfilePic) : Promise.resolve(null),
       Promise.all(
         filteredAuthorPosts.map(async (post) => {
           const resolvedUrl = post.storageId ? await ctx.storage.getUrl(post.storageId) : null;
@@ -1396,7 +1394,8 @@ export const getBlogWithAuthorPosts = query({
         imageUrl: blogImageUrl ?? "/noImage.png",
         videoUrl: resolvedVideoUrl ?? blog.videoUrl ?? undefined,
         profilePicUrl,
-        defaultProfilePicUrl,
+        themeName: authorProfile?.themeName ?? null,
+        avatarVariant: authorProfile?.avatarVariant ?? 0,
       },
       series: primarySeries,
       seriesCoverImageUrl: primarySeries?.coverImageUrl ?? null,

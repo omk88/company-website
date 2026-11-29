@@ -1,7 +1,4 @@
 import Image from "next/image";
-import { Separator } from "@/components/ui/separator";
-import { BlogCTA } from "@/components/web/BlogCTA";
-import { CommentSection } from "@/components/web/CommentSection";
 import { ViewTracker } from "@/components/web/ViewTracker";
 import { BlogEmojiReactions } from "@/components/web/BlogEmojiReactions";
 import { Doc } from "@/convex/_generated/dataModel";
@@ -14,11 +11,12 @@ import { BlogSeriesNavbar } from "@/app/(shared-layout)/insights/[blogTitleId]/_
 import { RestrictedContent } from "@/app/(shared-layout)/insights/[blogTitleId]/_components/RestrictedContent";
 import BlogVideoPlayer from "@/app/(shared-layout)/insights/[blogTitleId]/_components/BlogVideoPlayer";
 
-interface ExtendedBlog extends Doc<"blogs"> {
+export interface ExtendedBlog extends Doc<"blogs"> {
   imageUrl: string;
   videoUrl?: string;
   profilePicUrl: string | null;
-  defaultProfilePicUrl: string | null;
+  themeName: string | null;
+  avatarVariant: number;
 }
 
 export type SeriesWithDetails = Doc<"series"> & {
@@ -41,7 +39,7 @@ export function BlogContent({
   seriesCoverImageUrl,
   preloadedComments,
 }: BlogContentProps) {
-  const avatarSrc = blog.profilePicUrl || blog.defaultProfilePicUrl || "/noImage.png";
+
   const resolvedSeriesCount =
     seriesArticleCount ?? primarySeries?.articleCount ?? 0;
   const resolvedCoverImageUrl =
@@ -78,7 +76,7 @@ export function BlogContent({
 
         <div className="flex flex-col py-4 gap-1">
           <BlogName
-            avatarSrc={avatarSrc}
+            blog={blog}
             username={blog.username}
             displayName={blog.displayName}
             date={blog._creationTime}
