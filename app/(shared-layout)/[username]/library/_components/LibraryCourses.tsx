@@ -20,8 +20,6 @@ interface LibraryCoursesProps {
 export function LibraryCourses({ profile, preloadedData }: LibraryCoursesProps) {
   const userId = profile?.profile?.userId;
 
-  const currentUser = useCurrentUser();
-
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
     api.courses.getPaginatedPurchasesByAuthor,
     userId ? { userId } : "skip",

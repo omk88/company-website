@@ -26,7 +26,7 @@ export const getPaginatedPurchasesByAuthor = query({
 
     const enrichedSeries = await Promise.all(
       validSeries.map(async (series) => {
-        const [imageUrl, articles, authorProfile] = await Promise.all([
+        const [imageUrl, articles] = await Promise.all([
           series.coverImage
             ? ctx.storage.getUrl(series.coverImage as Id<"_storage">)
             : Promise.resolve(null),
@@ -34,17 +34,12 @@ export const getPaginatedPurchasesByAuthor = query({
             .query("seriesItems")
             .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
             .collect(),
-          ctx.db
-            .query("profiles")
-            .withIndex("by_userId", (q) => q.eq("userId", series.authorId))
-            .unique(),
         ]);
 
         return {
           ...series,
           imageUrl,
           articleCount: articles.length,
-          authorUsername: authorProfile?.username,
         }
       })
     )
