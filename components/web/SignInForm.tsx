@@ -12,7 +12,12 @@ import { toast } from "sonner";
 import { useState } from "react";
 import { Eye, EyeOff, Loader2 } from "lucide-react"; 
 
-export default function SignInForm() {
+interface SignInFormProps {
+    callbackURL?: string;
+    onSuccess?: () => void;
+}
+
+export default function SignInForm({ callbackURL, onSuccess }: SignInFormProps) {
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false); 
     
@@ -31,11 +36,12 @@ export default function SignInForm() {
                 email: data.email,
                 password: data.password,
                 rememberMe: data.rememberMe,
-                callbackURL: "/", 
+                ...(callbackURL ? { callbackURL } : {}), 
             }, {
                 onRequest: () => setIsLoading(true),
                 onSuccess: () => {
                     toast.success("Successfully signed in!");
+                    onSuccess?.();
                 },
                 onError: (ctx) => {
                     setIsLoading(false);

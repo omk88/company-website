@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { getCurrencySymbol } from "./LeftSidebarArticleSeries";
+import { SignInDialog } from "@/components/web/SignInDialog";
 
 interface PurchaseSeriesBarProps {
   series: FunctionReturnType<typeof api.series.getSeriesBySlug>;
@@ -22,6 +23,7 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
 
   const createCheckout = useAction(api.stripe.createCourseCheckoutSession);
   const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
+  const [isSignInDialogOpen, setIsSignInDialogOpen] = useState(false);
 
   if (!series) {
     return null;
@@ -39,29 +41,29 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
     return null;
   }
 
-  const handlePurchase = async () => {
-    if (!series._id) return;
-
-    if (!currentUser) {
-      toast.error("You must be logged in to purchase a course.", {
-        action: {
-          label: "Sign in",
-          onClick: () => router.push("/sign-in"),
-        },
-      });
-      return;
-    }
+  const startCheckout = async (seriesId: typeof series._id) => {
+    if (!seriesId) return;
 
     try {
       setIsCheckoutLoading(true);
-      const { url } = await createCheckout({ seriesId: series._id });
+      const { url } = await createCheckout({ seriesId });
       window.location.href = url;
     } catch (error) {
       console.error("Checkout failed:", error);
       toast.error("Unable to start checkout. Please try again.");
-    } finally {
       setIsCheckoutLoading(false);
     }
+  };
+
+  const handlePurchase = async () => {
+    if (!series._id) return;
+
+    if (!currentUser) {
+      setIsSignInDialogOpen(true);
+      return;
+    }
+
+    await startCheckout(series._id);
   };
 
   return (
@@ -107,6 +109,13 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
           </div>
         )}
       </div>
+      <SignInDialog
+        open={isSignInDialogOpen}
+        onOpenChange={setIsSignInDialogOpen}
+        onSignInSuccess={() => {
+          void startCheckout(series._id);
+        }}
+      />
     </div>
   );
 }
