@@ -21,12 +21,6 @@ export function LibraryCourses({ profile, preloadedData }: LibraryCoursesProps) 
   const userId = profile?.profile?.userId;
 
   const currentUser = useCurrentUser();
-  const isAuthLoading = currentUser === undefined;
-  const isOwnProfile = Boolean(
-    currentUser?.userId &&
-      profile?.profile?.userId &&
-      currentUser.userId === profile.profile.userId
-  );
 
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
     api.courses.getPaginatedPurchasesByAuthor,

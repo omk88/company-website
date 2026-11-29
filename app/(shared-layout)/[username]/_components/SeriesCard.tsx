@@ -41,7 +41,7 @@ export default function SeriesCard({ series, isCompact = false }: ProfileArticle
   if (isCompact) {
     return (
       <div
-        onClick={() => router.push(`${pathname}/series/${series.slug}`)}
+        onClick={() => router.push(`/series/${series.slug}`)}
         className={`group relative flex flex-col sm:flex-row items-center gap-3 p-3 rounded-xl dark:bg-muted/30 cursor-pointer transition-colors ${
           isButtonHovered ? "bg-zinc-50/85" : "bg-zinc-50/85 hover:bg-zinc-100/90"
         }`}
