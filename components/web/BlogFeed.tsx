@@ -15,9 +15,6 @@ import { Doc } from "@/convex/_generated/dataModel";
 type PaginatedBlogsResult = FunctionReturnType<typeof api.blogs.getPaginatedPostsByType>;
 type BlogPost = PaginatedBlogsResult["page"][number];
 
-type PaginatedSeriesResult = FunctionReturnType<typeof api.series.getPaginatedSeries>;
-type SeriesItem = PaginatedSeriesResult["page"][number];
-
 interface BlogFeedProps {
   postType?: "community" | "team" | "courses";
   myFeed?: boolean;
@@ -26,7 +23,7 @@ interface BlogFeedProps {
   sortOrder: string;
   isActive: boolean;
   isInitialFeed?: boolean;
-  preloadedData?: any; 
+  preloadedData?: any;
 }
 
 interface StandardBlogFeedProps extends Omit<BlogFeedProps, "postType"> {
@@ -69,7 +66,7 @@ function StandardBlogFeed({
     getMobileSnapshot,
     getServerSnapshot
   );
-  
+
   const trimmedSearch = searchTerm.trim();
 
   const { results, status, loadMore } = usePaginatedQuery(
@@ -84,35 +81,39 @@ function StandardBlogFeed({
     { initialNumItems: 6 }
   );
 
-  const isFirstLoad = status === "LoadingFirstPage";
   const hasActiveFilters =
     trimmedSearch.length > 0 ||
     activeTags.length > 0 ||
     sortOrder !== "new";
 
   const canUsePreloadedData =
-    Boolean(isInitialFeed) && 
-    Boolean(preloadedData) && 
-    !hasActiveFilters && 
+    Boolean(isInitialFeed) &&
+    Boolean(preloadedData) &&
+    !hasActiveFilters &&
     !myFeed;
 
-  const preloadedItems = Array.isArray(preloadedData)
+  const preloadedItems: BlogPost[] = Array.isArray(preloadedData)
     ? preloadedData
     : preloadedData?.page ?? [];
 
-  const displayResults =
+  const isSettled = status === "CanLoadMore" || status === "Exhausted";
+
+  const displayResults: BlogPost[] =
     results.length > 0
       ? results
-      : isFirstLoad && canUsePreloadedData
+      : canUsePreloadedData && !isSettled
       ? preloadedItems
       : results;
+
+  const isLoadingInitial = !isSettled && displayResults.length === 0;
+  const isActuallyEmpty = isSettled && displayResults.length === 0;
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const isDone = status === "Exhausted";
   const isLoadingMore = status === "LoadingMore";
 
   useEffect(() => {
-    if (!isActive || isDone || isLoadingMore || isFirstLoad) return;
+    if (!isActive || isDone || isLoadingMore || !isSettled) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -125,13 +126,11 @@ function StandardBlogFeed({
 
     if (loadMoreRef.current) observer.observe(loadMoreRef.current);
     return () => observer.disconnect();
-  }, [isActive, isDone, isLoadingMore, status, loadMore]);
-
-  const isActuallyEmpty = !isFirstLoad && displayResults.length === 0;
+  }, [isActive, isDone, isLoadingMore, isSettled, status, loadMore]);
 
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 w-full">
-      {isFirstLoad && displayResults.length === 0 ? (
+      {isLoadingInitial ? (
         <ul className="flex flex-col gap-2">
           {[1, 2, 3].map((i) => (
             <li key={i}>
@@ -204,7 +203,6 @@ function CoursesFeed({
     { initialNumItems: 6 }
   );
 
-  const isFirstLoad = status === "LoadingFirstPage";
   const hasActiveFilters = trimmedSearch.length > 0 || activeTags.length > 0;
 
   const canUsePreloadedData =
@@ -216,19 +214,24 @@ function CoursesFeed({
     ? preloadedData
     : preloadedData?.page ?? [];
 
+  const isSettled = status === "CanLoadMore" || status === "Exhausted";
+
   const displayResults: EnrichedSeries[] =
     results.length > 0
       ? (results as EnrichedSeries[])
-      : isFirstLoad && canUsePreloadedData
+      : canUsePreloadedData && !isSettled
       ? preloadedItems
       : (results as EnrichedSeries[]);
+
+  const isLoadingInitial = !isSettled && displayResults.length === 0;
+  const isActuallyEmpty = isSettled && displayResults.length === 0;
 
   const loadMoreRef = useRef<HTMLDivElement>(null);
   const isDone = status === "Exhausted";
   const isLoadingMore = status === "LoadingMore";
 
   useEffect(() => {
-    if (!isActive || isDone || isLoadingMore || isFirstLoad) return;
+    if (!isActive || isDone || isLoadingMore || !isSettled) return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -241,13 +244,11 @@ function CoursesFeed({
 
     if (loadMoreRef.current) observer.observe(loadMoreRef.current);
     return () => observer.disconnect();
-  }, [isActive, isDone, isLoadingMore, status, loadMore]);
-
-  const isActuallyEmpty = !isFirstLoad && displayResults.length === 0;
+  }, [isActive, isDone, isLoadingMore, isSettled, status, loadMore]);
 
   return (
     <div className="flex flex-col flex-1 h-full min-h-0 w-full">
-      {isFirstLoad && displayResults.length === 0 ? (
+      {isLoadingInitial ? (
         <ul className="flex flex-col gap-2">
           {[1, 2, 3].map((i) => (
             <li key={i} className="h-40 bg-muted/20 animate-pulse rounded-lg" />
@@ -276,4 +277,4 @@ function CoursesFeed({
       )}
     </div>
   );
-} 
+}
