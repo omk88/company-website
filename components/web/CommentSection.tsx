@@ -6,17 +6,17 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { commentSchema } from "@/app/schemas/comment";
 import { Textarea } from "../ui/textarea";
 import { Button } from "../ui/button";
-import { Id } from "@/convex/_generated/dataModel";
 import { useParams } from "next/navigation";
 import { Preloaded, usePreloadedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import z from "zod";
 import { toast } from "sonner";
 import { useEffect, useTransition } from "react";
-import { Avatar, AvatarImage } from "../ui/avatar";
 import { IncrementCommentLikesDislikes } from "./IncrementCommentLikesDislikes"; 
 import { formatSmartDate } from "./ProfileHoverCard";
 import { useGuardedMutation } from "@/hooks/useGuardedMutation";
+import { getGradientDataUrl } from "@/data/themes";
+import { CommentName } from "./CommentName";
 
 export function CommentSection(props: { preloadedComments: Preloaded<typeof api.comments.getCommentsByBlog> }) {
   const params = useParams<{ blogTitleId: string }>();
@@ -35,7 +35,6 @@ export function CommentSection(props: { preloadedComments: Preloaded<typeof api.
 
   function onSubmit(formData: z.infer<typeof commentSchema>) {
 
-    console.log("FORMDATA", formData);
     startCommentTransition(async () => {
       try {
         const result = await createComment(formData);
@@ -116,29 +115,18 @@ export function CommentSection(props: { preloadedComments: Preloaded<typeof api.
       <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60 pt-4">
         {data.map((comment) => (
             <div key={comment._id} id={`comment-${comment._id}`} className="flex items-start gap-3 py-4 border-b border-zinc-100 dark:border-zinc-800/60 last:border-0">
-                <Avatar className="size-10 md:size-8 shrink-0 mt-0.5">
-                    <AvatarImage src={comment.authorProfilePicUrl || comment.defaultAuthorProfilePicUrl || undefined} />
-                </Avatar>
-            
-                <div className="flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
-                        <span className="font-semibold text-lg md:text-sm text-zinc-900 dark:text-zinc-100">
-                            {comment.displayName || comment.username}
-                        </span>
-                        <span className="text-base md:text-xs text-zinc-400">&middot;</span>
-                        <time className="text-base md:text-xs text-zinc-400">
-                            {formatSmartDate(comment._creationTime, false)}
-                        </time>
-                    </div>
+              <div className="flex-1 space-y-1">
 
-                    <p className="text-lg md:text-sm text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap leading-relaxed">
-                        {comment.body}
-                    </p>
-                
-                    <div className="pt-1 flex items-center gap-2 text-xs text-zinc-500">
-                        <IncrementCommentLikesDislikes comment={comment} />
-                    </div>
+                <CommentName username={comment.username} displayName={comment.displayName} profilePicUrl={comment.authorProfilePicUrl} themeName={comment.themeName} avatarVariant={comment.avatarVariant} date={comment._creationTime} />
+
+                <span className="text-lg md:text-lg text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap leading-relaxed">
+                  {comment.body}
+                </span>
+            
+                <div className="pt-1 flex items-center gap-2 text-xs text-zinc-500">
+                    <IncrementCommentLikesDislikes comment={comment} />
                 </div>
+              </div>
             </div>
             ))}
       </div>

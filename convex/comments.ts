@@ -1,6 +1,5 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
-import { authComponent } from "./auth";
 import { paginationOptsValidator } from "convex/server";
 import { calculateScores, calculateCommentScores } from "./scoreAlgorithm";
 import { Id } from "./_generated/dataModel";
@@ -28,20 +27,20 @@ export const getCommentsByBlog = query({
       )
     );
 
-    const profileMap = new Map(authorIds.map((id, index) => [id, profiles[index]]));
+    const profileMap = new Map(
+      authorIds.map((id, index) => [id, profiles[index]])
+    );
 
     const profileUrls = await Promise.all(
       profiles.map(async (profile) => {
         if (!profile) return { custom: undefined, default: undefined };
 
-        const [custom, defaultPic] = await Promise.all([
+        const [custom] = await Promise.all([
           profile.profilePic ? ctx.storage.getUrl(profile.profilePic) : null,
-          profile.defaultProfilePic ? ctx.storage.getUrl(profile.defaultProfilePic) : null,
         ]);
 
         return {
           custom: custom ?? undefined,
-          default: defaultPic ?? undefined,
         };
       })
     );
@@ -49,12 +48,14 @@ export const getCommentsByBlog = query({
     const urlMap = new Map(authorIds.map((id, index) => [id, profileUrls[index]]));
 
     return comments.map((comment) => {
+      const profile = profileMap.get(comment.authorId);
       const urls = urlMap.get(comment.authorId);
 
       return {
         ...comment,
         authorProfilePicUrl: urls?.custom,
-        defaultAuthorProfilePicUrl: urls?.default,
+        themeName: profile?.themeName,
+        avatarVariant: profile?.avatarVariant,
       };
     });
   },
