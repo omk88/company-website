@@ -96,15 +96,15 @@ export default async function ArticleSeriesPage({ params }: ArticleSeriesPagePro
                     dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
                 />
             )}
-            <SidebarProvider className="w-full min-h-screen">
+            <SidebarProvider className="w-full min-h-screen flex-col md:flex-row">
                 <aside
-                    className="md:block w-full shrink-0 sticky top-16 md:h-[calc(100vh-4rem)] overflow-y-auto"
+                    className="w-full md:w-[var(--sidebar-width)] md:block shrink-0 md:sticky md:top-16 md:h-[calc(100vh-4rem)] overflow-y-auto"
                     style={{ "--sidebar-width": "24rem" } as React.CSSProperties}
                 >
                     <LeftSidebarArticleSeries series={series} />
                 </aside>
 
-                <div className="hidden w-full md:flex-1 md:flex md:flex-row md:min-w-0 md:pt-16">
+                <div className="w-full md:flex-1 md:flex md:flex-row md:min-w-0 md:pt-16">
                     <div className="flex-1 min-w-0">
                         <SeriesItems slug={slug} />
                     </div>
