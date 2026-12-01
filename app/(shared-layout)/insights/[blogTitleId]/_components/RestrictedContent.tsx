@@ -324,7 +324,7 @@ export function RestrictedContent({
           <BlogCTA />
           <Separator className="my-10" />
 
-          <section id="comments">
+          <section id="comments" className="not-prose">
             <CommentSection preloadedComments={preloadedComments} />
           </section>
         </section>
