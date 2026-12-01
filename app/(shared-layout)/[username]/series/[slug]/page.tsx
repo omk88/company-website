@@ -104,7 +104,7 @@ export default async function ArticleSeriesPage({ params }: ArticleSeriesPagePro
                     <LeftSidebarArticleSeries series={series} />
                 </aside>
 
-                <div className="hidden md:block w-full md:flex-1 md:flex md:flex-row md:min-w-0 md:pt-16">
+                <div className="hidden w-full md:flex-1 md:flex md:flex-row md:min-w-0 md:pt-16">
                     <div className="flex-1 min-w-0">
                         <SeriesItems slug={slug} />
                     </div>

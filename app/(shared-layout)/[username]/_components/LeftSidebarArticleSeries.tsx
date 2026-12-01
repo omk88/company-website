@@ -8,10 +8,11 @@ import {
 } from "@/components/ui/sidebar";
 import Image from "next/image";
 import { formatSmartDate, ProfileHoverCard } from "@/components/web/ProfileHoverCard";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { getGradientDataUrl } from "@/data/themes";
 import { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
+import { cn } from "cn";
 
 interface LeftSidebarArticleSeriesProps {
   series: FunctionReturnType<typeof api.series.getSeriesBySlug>;
@@ -34,6 +35,8 @@ export function getCurrencySymbol(currencyCode: string, locale: string = "en-US"
 
 export function LeftSidebarArticleSeries({ series }: LeftSidebarArticleSeriesProps) {
 
+  const [isExpanded, setIsExpanded] = useState(false);
+
   const resolvedThemeName = series?.profile?.themeName ?? "";
   const resolvedAvatarVariant = series?.profile?.avatarVariant ?? 0;
 
@@ -48,20 +51,72 @@ export function LeftSidebarArticleSeries({ series }: LeftSidebarArticleSeriesPro
       <div className="md:hidden flex flex-row w-full mt-12 h-fit border-b">
         {series &&
           <>
-          <div className="flex flex-col w-full">
-            <div className="relative gap-2 flex w-full h-45 overflow-hidden">
-              {series.coverImageUrl &&
-                <Image
-                  src={series.coverImageUrl}
-                  alt={series.title || "Series cover"}
-                  fill
-                  className="object-cover"
-                  sizes="300px"
-                />
-              }
+            <div className="flex flex-col w-full">
+              <div className="relative gap-2 flex w-full h-45 overflow-hidden">
+                {series.coverImageUrl &&
+                  <Image
+                    src={series.coverImageUrl}
+                    alt={series.title || "Series cover"}
+                    fill
+                    className="object-cover"
+                    sizes="300px"
+                  />
+                }
+              </div>
+              <div className="flex flex-col p-1.5 gap-1.5">
+                {avatarSrc && (
+                  <div className="flex flex-row gap-1 items-center">
+                    <div className="h-6 w-6 border border-border rounded-full overflow-hidden bg-muted shrink-0">
+                      <img
+                        src={avatarSrc}
+                        alt="profile"
+                        className="h-full w-full object-cover"
+                        decoding="async"
+                      />
+                    </div>
+                    <div className="flex flex-col">
+                      <span className="text-sm truncate leading-tight cursor-pointer">
+                        {series.profile?.displayName || series.profile?.username}
+                      </span>
+                    </div>
+
+                    <time className="capitalize font-semibold text-sm md:text-xs tracking-tight text-zinc-400 mt-0.5 select-none ml-auto">
+                      {formatSmartDate(series._creationTime, false)}
+                    </time>
+                  </div>
+                )}
+
+                <div className="flex flex-col">
+                  {series.title && (
+                    <span className="font-bold text-lg text-foreground">
+                      {series.title}
+                    </span>
+                  )}
+                  {series.description && (
+                    <span className="text-base text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                      {series.description}
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsExpanded((prev) => !prev)}
+                  className="text-sm font-medium text-left cursor-pointer hover:text-blue-600 transition-colors w-fit"
+                >
+                  {isExpanded ? "Show less" : "Show more"}
+                </button>
+
+                <div
+                  className={cn(
+                    "grid transition-all duration-300 ease-in-out",
+                    isExpanded ? "grid-rows-[1fr] opacity-100 mt-1" : "grid-rows-[0fr] opacity-0"
+                  )}
+                >
+                  
+                </div>
+              </div>
             </div>
-            <span>HELLO</span>
-          </div>
           </>
         }
       </div>
