@@ -98,13 +98,13 @@ export default async function ArticleSeriesPage({ params }: ArticleSeriesPagePro
             )}
             <SidebarProvider className="w-full min-h-screen">
                 <aside
-                    className="hidden md:block shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto"
+                    className="md:block w-full shrink-0 sticky top-16 md:h-[calc(100vh-4rem)] overflow-y-auto"
                     style={{ "--sidebar-width": "24rem" } as React.CSSProperties}
                 >
                     <LeftSidebarArticleSeries series={series} />
                 </aside>
 
-                <div className="w-full md:flex-1 md:flex md:flex-row md:min-w-0 md:pt-16">
+                <div className="hidden md:block w-full md:flex-1 md:flex md:flex-row md:min-w-0 md:pt-16">
                     <div className="flex-1 min-w-0">
                         <SeriesItems slug={slug} />
                     </div>

@@ -6,10 +6,8 @@ import {
   SidebarGroup,
   SidebarFooter,
 } from "@/components/ui/sidebar";
-import { Clock, Library } from "lucide-react";
 import Image from "next/image";
 import { formatSmartDate, ProfileHoverCard } from "@/components/web/ProfileHoverCard";
-import { Badge } from "@/components/ui/badge";
 import { useMemo } from "react";
 import { getGradientDataUrl } from "@/data/themes";
 import { FunctionReturnType } from "convex/server";
@@ -46,75 +44,97 @@ export function LeftSidebarArticleSeries({ series }: LeftSidebarArticleSeriesPro
   const avatarSrc = series?.profile?.profilePicUrl || gradientAvatarUrl;
 
   return (
-    <Sidebar
-      className="flex flex-col !top-16 !z-40 border-r"
-      bgClass="bg-background/95"
-      collapsible="icon"
-    >
-      <SidebarContent className="!p-0 w-full">
-        <SidebarGroup className="pt-3 !px-2 w-full">
-          <div className="flex flex-col gap-3 w-full pb-6">
-            <div className="relative p-3 rounded-xl bg-zinc-50/80 dark:bg-zinc-900/50 flex flex-col gap-3">
-              {series &&
-                <>
-                  <div className="relative w-full h-64 overflow-hidden rounded-lg">
-                    {series.coverImageUrl &&
-                      <Image
-                        src={series.coverImageUrl}
-                        alt={series.title || "Series cover"}
-                        fill
-                        className="object-cover"
-                        sizes="300px"
-                      />
-                    }
-                  </div>
-
-                  {avatarSrc && (
-                    <div className="flex flex-row gap-2 items-center">
-                      <div className="h-6 w-6 border border-border rounded-full overflow-hidden bg-muted shrink-0">
-                        <img
-                          src={avatarSrc}
-                          alt="profile"
-                          className="h-full w-full object-cover"
-                          decoding="async"
-                        />
-                      </div>
-                      <div className="flex flex-col">
-                        <ProfileHoverCard
-                          displayName={series.profile?.displayName}
-                          authorUsername={series.profile?.username || ""}
-                        >
-                          <span className="text-sm truncate leading-tight cursor-pointer">
-                            {series.profile?.displayName || series.profile?.username}
-                          </span>
-                        </ProfileHoverCard>
-                      </div>
-
-                      <time className="capitalize font-semibold text-lg md:text-xs tracking-tight text-zinc-400 mt-0.5 select-none ml-auto">
-                        {formatSmartDate(series._creationTime, false)}
-                      </time>
-                    </div>
-                  )}
-
-                  <div className="flex flex-col gap-1">
-                    {series.title && (
-                      <span className="font-bold text-lg text-foreground">
-                        {series.title}
-                      </span>
-                    )}
-                    {series.description && (
-                      <span className="text-base text-zinc-500 dark:text-zinc-400 leading-relaxed">
-                        {series.description}
-                      </span>
-                    )}
-                  </div>
-                </>
+    <>
+      <div className="md:hidden flex flex-row w-full mt-12 h-fit border-b">
+        {series &&
+          <>
+          <div className="flex flex-col w-full">
+            <div className="relative gap-2 flex w-full h-45 overflow-hidden">
+              {series.coverImageUrl &&
+                <Image
+                  src={series.coverImageUrl}
+                  alt={series.title || "Series cover"}
+                  fill
+                  className="object-cover"
+                  sizes="300px"
+                />
               }
             </div>
+            <span>HELLO</span>
           </div>
-        </SidebarGroup>
-      </SidebarContent>
-      <SidebarFooter className="hidden" />
-    </Sidebar>
+          </>
+        }
+      </div>
+      <Sidebar
+        className="hidden md:flex flex-col !top-16 !z-40 border-r"
+        bgClass="bg-background/95"
+        collapsible="icon"
+      >
+        <SidebarContent className="!p-0 w-full">
+          <SidebarGroup className="pt-3 !px-2 w-full">
+            <div className="flex flex-col gap-3 w-full pb-6">
+              <div className="relative p-3 rounded-xl bg-zinc-50/80 dark:bg-zinc-900/50 flex flex-col gap-3">
+                {series &&
+                  <>
+                    <div className="relative w-full h-64 overflow-hidden rounded-lg">
+                      {series.coverImageUrl &&
+                        <Image
+                          src={series.coverImageUrl}
+                          alt={series.title || "Series cover"}
+                          fill
+                          className="object-cover"
+                          sizes="300px"
+                        />
+                      }
+                    </div>
+
+                    {avatarSrc && (
+                      <div className="flex flex-row gap-2 items-center">
+                        <div className="h-6 w-6 border border-border rounded-full overflow-hidden bg-muted shrink-0">
+                          <img
+                            src={avatarSrc}
+                            alt="profile"
+                            className="h-full w-full object-cover"
+                            decoding="async"
+                          />
+                        </div>
+                        <div className="flex flex-col">
+                          <ProfileHoverCard
+                            displayName={series.profile?.displayName}
+                            authorUsername={series.profile?.username || ""}
+                          >
+                            <span className="text-sm truncate leading-tight cursor-pointer">
+                              {series.profile?.displayName || series.profile?.username}
+                            </span>
+                          </ProfileHoverCard>
+                        </div>
+
+                        <time className="capitalize font-semibold text-lg md:text-xs tracking-tight text-zinc-400 mt-0.5 select-none ml-auto">
+                          {formatSmartDate(series._creationTime, false)}
+                        </time>
+                      </div>
+                    )}
+
+                    <div className="flex flex-col gap-1">
+                      {series.title && (
+                        <span className="font-bold text-lg text-foreground">
+                          {series.title}
+                        </span>
+                      )}
+                      {series.description && (
+                        <span className="text-base text-zinc-500 dark:text-zinc-400 leading-relaxed">
+                          {series.description}
+                        </span>
+                      )}
+                    </div>
+                  </>
+                }
+              </div>
+            </div>
+          </SidebarGroup>
+        </SidebarContent>
+        <SidebarFooter className="hidden" />
+      </Sidebar>
+    </>
   );
 }
