@@ -13,9 +13,7 @@ import z from "zod";
 import { toast } from "sonner";
 import { useEffect, useTransition } from "react";
 import { IncrementCommentLikesDislikes } from "./IncrementCommentLikesDislikes"; 
-import { formatSmartDate } from "./ProfileHoverCard";
 import { useGuardedMutation } from "@/hooks/useGuardedMutation";
-import { getGradientDataUrl } from "@/data/themes";
 import { CommentName } from "./CommentName";
 
 export function CommentSection(props: { preloadedComments: Preloaded<typeof api.comments.getCommentsByBlog> }) {
@@ -106,7 +104,7 @@ export function CommentSection(props: { preloadedComments: Preloaded<typeof api.
                 Posting...
               </>
             ) : (
-              "Post comment"
+              "Post Comment"
             )}
           </Button>
         </div>

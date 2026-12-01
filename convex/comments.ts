@@ -152,12 +152,14 @@ export const createComment = mutation({
 export const getCommentVoteState = query({
   args: { commentId: v.id("comments") },
   handler: async (ctx, args) => {
+
     const identity = await ctx.auth.getUserIdentity();
 
     const comment = await ctx.db.get(args.commentId);
     if (!comment) return null; 
 
     let hasVoted = false;
+    
     if (identity) {
       const vote = await ctx.db
         .query("commentVotes")

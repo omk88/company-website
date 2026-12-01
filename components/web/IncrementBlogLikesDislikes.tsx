@@ -2,8 +2,8 @@
 
 import { api } from "@/convex/_generated/api";
 import { Doc } from "@/convex/_generated/dataModel";
-import { useMutation, useQuery } from "convex/react";
-import { Bookmark, Copy, Ellipsis, ListPlus, MessageSquare, Share2, SmilePlus, SquarePen, Star, ThumbsUp, Trash2 } from "lucide-react";
+import { useQuery } from "convex/react";
+import { Bookmark, Copy, ListPlus, MessageSquare, Share2, SmilePlus, SquarePen, Star, ThumbsUp, Trash2 } from "lucide-react";
 import { Button } from "../ui/button";
 import { toast } from "sonner";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "../ui/dropdown-menu";
@@ -128,6 +128,7 @@ export function IncrementBlogLikesDislikes({ blog, initialInteractionState }: In
     api.blogs.toggleBlogVote,
     (localStore, args) => {
       const { blogId } = args;
+      
       const previous = localStore.getQuery(api.blogs.getBlogInteractionState, { blogId });
       if (!previous) return;
 

@@ -25,7 +25,7 @@ export function CommentName({ username, displayName, profilePicUrl, themeName, a
 
     if (isDesktop) {
         return (
-            <div className="text-lg flex flex-row justify-between items-center w-full">
+            <div className="text-base flex flex-row justify-between items-center w-full">
                 <div className="flex flex-row items-center gap-1.5">
                     <ProfileHoverCard authorUsername={username} displayName={displayName}>
                         <span className="cursor-pointer">
@@ -35,7 +35,7 @@ export function CommentName({ username, displayName, profilePicUrl, themeName, a
 
                     <span>&middot;</span>
 
-                    <time className="text-lg md:text-lg text-zinc-400">
+                    <time className="text-zinc-400">
                       {formatSmartDate(date, false)}
                     </time>
                 </div>

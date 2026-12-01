@@ -6,21 +6,26 @@ import { useMutation, useQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import { useTransition } from "react";
 import { CommentPreview } from "./CommentCard";
+import { useCurrentUser } from "@/app/ConvexClientProvider";
+import { toast } from "sonner";
+import router from "next/router";
+import { useGuardedMutation } from "@/hooks/useGuardedMutation";
 
 interface IncrementCommentLikesProps {
   comment: CommentPreview; 
 }
 
 export function IncrementCommentLikesDislikes({ comment }: IncrementCommentLikesProps) {
-  const user = useQuery(api.auth.getCurrentUser);
+  const user = useCurrentUser();
   const [isVotePending, startVoteTransition] = useTransition();
 
   const voteState = useQuery(api.comments.getCommentVoteState, { commentId: comment._id });
   const hasLiked = voteState?.hasVoted ?? false;
   const likesCount = voteState?.likes ?? comment.likes;
   
-  const toggleVoteMutation = useMutation(api.comments.toggleCommentVote)
-    .withOptimisticUpdate((localStore, args) => {
+  const toggleCommentVoteMutation = useGuardedMutation(
+    api.comments.toggleCommentVote,
+    (localStore, args) => {
       const { commentId } = args;
       
       const previous = localStore.getQuery(api.comments.getCommentVoteState, { commentId });
@@ -35,27 +40,31 @@ export function IncrementCommentLikesDislikes({ comment }: IncrementCommentLikes
         api.comments.getCommentVoteState,
         { commentId },
         {
+          ...previous,
           hasVoted: nextHasVoted,
           likes: nextLikes,
         }
       );
-    });
+    }
+  );
 
   const handleLikeClick = async () => {
-    if (isVotePending || user === undefined) return;
-
-    if (user === null) {
-      alert("You must be logged in to like a comment.");
+    if (!user) {
+      toast.error("You must be logged in to like an article.", {
+        action: {
+          label: "Sign in",
+          onClick: () => router.push("/sign-in"),
+        },
+      });
       return;
     }
 
-    startVoteTransition(async () => {
-      try {
-        await toggleVoteMutation({ commentId: comment._id });
-      } catch (error) {
-        console.error("Failed to process like:", error);
-      }
-    });
+    try {
+      await toggleCommentVoteMutation({ commentId: comment._id });
+    } catch (error) {
+      console.error("Failed to process like:", error);
+      toast.error("Failed to update your like.");
+    }
   };
 
   return (

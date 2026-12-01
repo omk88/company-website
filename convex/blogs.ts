@@ -161,12 +161,11 @@ export const recordView = mutation({
 export const getBlogInteractionState = query({
   args: { blogId: v.id("blogs") },
   handler: async (ctx, args) => {
-    const blog = await ctx.db.get(args.blogId);
-    if (!blog) {
-      return null;
-    }
 
     const identity = await ctx.auth.getUserIdentity();
+
+    const blog = await ctx.db.get(args.blogId);
+    if (!blog) return null;
 
     let hasVoted = false;
     let userReactions: string[] = [];
