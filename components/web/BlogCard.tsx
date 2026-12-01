@@ -49,62 +49,6 @@ export function BlogCard({
 }: BlogCardProps) {
   const isCompact = variant === "compact";
 
-  const ShareMenu = () => (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button 
-          variant="ghost" 
-          className="h-8 w-8 rounded-full text-muted-foreground hover:text-foreground pointer-events-auto cursor-pointer"
-        >
-          <Ellipsis className="w-4 h-4 stroke-[2.3]" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-48">
-        <DropdownMenuLabel>Share</DropdownMenuLabel>
-        <DropdownMenuItem 
-          className="font-bold cursor-pointer flex items-center gap-2 whitespace-nowrap"
-          onClick={() => {
-            navigator.clipboard.writeText(window.location.href);
-            toast.success("Link copied to clipboard.");
-          }}
-        >
-          <Copy className="h-4 w-4 shrink-0" strokeWidth={3} />
-          <span>Copy link</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem 
-          className="cursor-pointer flex items-center gap-2 whitespace-nowrap"
-          onClick={() => {
-            const shareUrl = `https://x.com/intent/tweet?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent("Check out this article!")}`;
-            window.open(shareUrl, "_blank", "noopener,noreferrer");
-          }}
-        >
-          <FaXTwitter className="h-4 w-4 shrink-0" />
-          <span>X (Twitter)</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem 
-          className="cursor-pointer flex items-center gap-2 whitespace-nowrap"
-          onClick={() => {
-            const shareUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(window.location.href)}`;
-            window.open(shareUrl, "_blank", "noopener,noreferrer");
-          }}
-        >
-          <RxLinkedinLogo className="h-4 w-4 shrink-0" />
-          <span>LinkedIn</span>
-        </DropdownMenuItem>
-        <DropdownMenuItem 
-          className="cursor-pointer flex items-center gap-2 whitespace-nowrap"
-          onClick={() => {
-            const shareUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}`;
-            window.open(shareUrl, "_blank", "noopener,noreferrer");
-          }}
-        >
-          <FaFacebook className="h-4 w-4 shrink-0" />
-          <span>Facebook</span>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-
   if (isMobile) {
     return (
       <div className="group flex flex-col md:flex-row h-auto md:h-[190px] rounded-none px-2">
@@ -297,7 +241,7 @@ export function BlogCard({
                     <Badge 
                       key={tag} 
                       variant="outline" 
-                      className="font-sans text-base md:text-[10px] px-2 py-1.5 md:px-1.5 md:py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                      className="font-sans text-xs md:text-[10px] px-2 py-1.5 md:px-1.5 md:py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                     >
                       <span className="capitalize">{tag}</span>
                     </Badge>
