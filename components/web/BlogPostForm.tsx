@@ -635,7 +635,7 @@ export default function BlogPostForm() {
             }
 
             clearImage();
-            const targetBlogId = selectedBlog?._id;
+            const targetBlogId = selectedBlog?.blogTitleId;
 
             reset();
             clearStore();

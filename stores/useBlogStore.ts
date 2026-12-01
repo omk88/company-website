@@ -10,6 +10,7 @@ export interface Draft {
   storageIdPng?: string;
   imageUrl?: string | null;
   imageUrlPng?: string | null;
+  blogTitleId: string;
 }
 
 export interface Blog {
@@ -23,6 +24,7 @@ export interface Blog {
   storageIdPng?: string;
   imageUrl?: string | null;
   imageUrlPng?: string | null;
+  blogTitleId: string;
 }
 
 interface BlogStore {
