@@ -102,12 +102,16 @@ export const getCommentNumber = query({
 export const createComment = mutation({
   args: {
     body: v.string(),
-    blogId: v.id("blogs"),
+    blogTitleId: v.string(),
   },
   handler: async (ctx, args) => {
     const { identity, profile } = await requireActiveUser(ctx);
 
-    const blog = await ctx.db.get(args.blogId);
+    let blog = await ctx.db
+      .query("blogs")
+      .withIndex("by_blogTitleId", (q) => q.eq("blogTitleId", args.blogTitleId))
+      .first();
+
     if (!blog) { return null; }
 
     if (!profile) {
@@ -123,7 +127,7 @@ export const createComment = mutation({
 
     const [commentId] = await Promise.all([
       ctx.db.insert("comments", {
-        blogId: args.blogId,
+        blogId: blog._id,
         body: args.body,
         authorId: profile.userId,
         displayName: profile.displayName ?? undefined,
@@ -133,7 +137,7 @@ export const createComment = mutation({
         hotScore: 0,
         controversialScore: 0
       }),
-      ctx.db.patch(args.blogId, {
+      ctx.db.patch(blog._id, {
         commentCount: newCommentCount,
         hotScore,
         controversialScore,

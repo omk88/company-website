@@ -19,7 +19,7 @@ import { formatSmartDate } from "./ProfileHoverCard";
 import { useGuardedMutation } from "@/hooks/useGuardedMutation";
 
 export function CommentSection(props: { preloadedComments: Preloaded<typeof api.comments.getCommentsByBlog> }) {
-  const params = useParams<{ blogId: Id<"blogs"> }>();
+  const params = useParams<{ blogTitleId: string }>();
   const data = usePreloadedQuery(props.preloadedComments);
   
   const [isCommentPending, startCommentTransition] = useTransition();
@@ -29,11 +29,13 @@ export function CommentSection(props: { preloadedComments: Preloaded<typeof api.
     resolver: zodResolver(commentSchema),
     defaultValues: {
       body: "",
-      blogId: params.blogId
+      blogTitleId: params.blogTitleId
     }
   });
 
   function onSubmit(formData: z.infer<typeof commentSchema>) {
+
+    console.log("FORMDATA", formData);
     startCommentTransition(async () => {
       try {
         const result = await createComment(formData);

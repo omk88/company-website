@@ -1238,14 +1238,6 @@ export const getBlogWithAuthorPosts = query({
       .withIndex("by_blogTitleId", (q) => q.eq("blogTitleId", args.blogTitleId))
       .first();
 
-    if (!blog) {
-      try {
-        blog = await ctx.db.get(args.blogTitleId as Id<"blogs">);
-      } catch {
-        blog = null;
-      }
-    }
-
     if (!blog) return null;
 
     const identity = await ctx.auth.getUserIdentity();

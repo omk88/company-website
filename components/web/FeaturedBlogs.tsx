@@ -117,7 +117,7 @@ export function FeaturedBlogs({ preloadedData }: { preloadedData: Preloaded<type
           </div>
         </div>
 
-        <div className="relative h-14 w-14 shrink-0 rounded-lg overflow-hidden bg-zinc-100 dark:bg-zinc-800">
+        <div className="relative h-14 w-14 shrink-0 rounded-lg overflow-hidden">
           {blogs.map((post, index) => (
             <Image
               key={post._id}
