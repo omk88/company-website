@@ -14,7 +14,7 @@ interface RightSidebarArticleSeriesProps {
   series: FunctionReturnType<typeof api.series.getSeriesBySlug>;
 }
 
-const parseRawHeadingsFromMarkdown = (markdown: string = "") => {
+export const parseRawHeadingsFromMarkdown = (markdown: string = "") => {
   const headingRegex = /^(#{1,3})\s+(.+)$/gm;
   const rawHeadings: { text: string; level: number }[] = [];
   let match;
