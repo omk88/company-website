@@ -50,7 +50,7 @@ export function IncrementCommentLikesDislikes({ comment }: IncrementCommentLikes
 
   const handleLikeClick = async () => {
     if (!user) {
-      toast.error("You must be logged in to like an article.", {
+      toast.error("You must be logged in to like a comment.", {
         action: {
           label: "Sign in",
           onClick: () => router.push("/sign-in"),
