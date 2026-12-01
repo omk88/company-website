@@ -20,7 +20,7 @@ const spaceGrotesk = Space_Grotesk({
 
 export default function Home() {
   return (
-    <div className="pt-16 w-full relative bg-neutral-50 dark:bg-neutral-950 min-h-screen text-foreground antialiased isolate flex flex-col">
+    <div className="pt-10 md:pt-16 w-full relative bg-neutral-50 dark:bg-neutral-950 min-h-screen text-foreground antialiased isolate flex flex-col">
 
       <div className="mx-auto w-full flex-1">
         
@@ -28,12 +28,12 @@ export default function Home() {
           style={{ backgroundColor: 'var(--accent-bg-active)' }} 
           className="w-full flex flex-col justify-between relative z-10 shadow-xs"
         >
-          <div className="w-full px-4 sm:px-8 my-auto">
+          <div className="w-full px-4 sm:px-4 my-auto">
             <div className="w-full overflow-hidden">
-              <div className="p-8 sm:p-12 items-center">
+              <div className="p-8 items-center">
                 <div className="flex flex-col items-center text-center gap-4 isolate">
                   <div className="w-full isolate">
-                    <h1 className={cn(spaceGrotesk.className, "text-7xl font-semibold tracking-tight leading-[1.15]")}>
+                    <h1 className={cn(spaceGrotesk.className, "text-4xl md:text-7xl font-semibold tracking-tight leading-[1.15]")}>
                       <TypewriterEffect />
                     </h1>
                   </div>

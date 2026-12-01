@@ -217,15 +217,15 @@ export function BlogCard({
         <div className="flex flex-col md:flex-row items-start font-semibold gap-2 justify-between text-lg md:text-xs tracking-tight select-none">
           <div className="flex items-center gap-4 px-1">
             <div className="flex items-center gap-1">
-              <Eye className="size-4.5 md:size-3.5" />
+              <Eye className="size-3.5 md:size-3.5" />
               <span>{totalViews}</span>
             </div>
             <div className="flex items-center gap-1">
-              <ThumbsUp className="size-4.5 md:size-3.5" />
+              <ThumbsUp className="size-3.5 md:size-3.5" />
               <span>{likes}</span>
             </div>
             <div className="flex items-center gap-1">
-              <MessageSquare className="size-4.5 md:size-3.5" />
+              <MessageSquare className="size-3.5 md:size-3.5" />
               <span>{commentCount}</span>
             </div>
             <time className="capitalize text-base md:text-xs text-zinc-400">
