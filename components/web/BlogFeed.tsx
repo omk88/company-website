@@ -30,17 +30,17 @@ interface StandardBlogFeedProps extends Omit<BlogFeedProps, "postType"> {
   postType?: "community" | "team";
 }
 
-function subscribeToMobileBreakpoint(callback: () => void) {
+export function subscribeToMobileBreakpoint(callback: () => void) {
   const mediaQuery = window.matchMedia("(max-width: 767px)");
   mediaQuery.addEventListener("change", callback);
   return () => mediaQuery.removeEventListener("change", callback);
 }
 
-function getMobileSnapshot() {
+export function getMobileSnapshot() {
   return window.matchMedia("(max-width: 767px)").matches;
 }
 
-function getServerSnapshot() {
+export function getServerSnapshot() {
   return false;
 }
 
@@ -167,6 +167,7 @@ function StandardBlogFeed({
                     date={blog._creationTime}
                     readTime={blog.readTime}
                     tags={blog.tags}
+                    series={blog.series}
                     isMobile={isMobile}
                   />
                 )}

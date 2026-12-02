@@ -1,5 +1,5 @@
 import { Id } from "./_generated/dataModel";
-import { internalMutation, mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { paginationOptsValidator } from "convex/server";
 import { calculateScores } from "./scoreAlgorithm";
@@ -852,6 +852,32 @@ export const getPaginatedBookmarkedPostsByUser = query({
   },
 });
 
+const getSeriesForBlog = async (ctx: QueryCtx, blogId: Id<"blogs">) => {
+  const seriesItem = await ctx.db
+    .query("seriesItems")
+    .withIndex("by_article", (q) => q.eq("articleId", blogId))
+    .first();
+
+  if (!seriesItem) return null;
+
+  const series = await ctx.db.get(seriesItem.seriesId);
+  if (!series) return null;
+
+  return {
+    _id: series._id,
+    title: series.title,
+    slug: series.slug,
+    description: series.description,
+    coverImage: series.coverImage,
+    coverImagePng: series.coverImagePng,
+    authorId: series.authorId,
+    isCourse: series.isCourse,
+    price: series.price,
+    currency: series.currency,
+    order: seriesItem.order,
+  };
+};
+
 export const getPaginatedPostsByType = query({
   args: {
     postType: v.optional(v.union(v.literal("team"), v.literal("community"))),
@@ -883,23 +909,33 @@ export const getPaginatedPostsByType = query({
       );
     }
 
-    const mapToCardDto = async (blog: any) => ({
-      _id: blog._id,
-      _creationTime: blog._creationTime,
-      blogTitleId: blog.blogTitleId,
-      imageUrl: blog.imageUrl,
-      displayName: blog.displayName,
-      username: blog.username,
-      title: blog.title,
-      subtitle: blog.subtitle,
-      totalViews: blog.totalViews,
-      likes: blog.likes,
-      commentCount: blog.commentCount,
-      readTime: blog.readTime,
-      tags: blog.tags,
-      isVideo: blog.isVideo,
-      videoUrl: blog.videoStorageId ? await ctx.storage.getUrl(blog.videoStorageId) : undefined,
-    });
+    const mapToCardDto = async (ctx: QueryCtx, blog: any) => {
+      const [videoUrl, series] = await Promise.all([
+        blog.videoStorageId
+          ? ctx.storage.getUrl(blog.videoStorageId)
+          : Promise.resolve(undefined),
+        getSeriesForBlog(ctx, blog._id),
+      ]);
+
+      return {
+        _id: blog._id,
+        _creationTime: blog._creationTime,
+        blogTitleId: blog.blogTitleId,
+        imageUrl: blog.imageUrl,
+        displayName: blog.displayName,
+        username: blog.username,
+        title: blog.title,
+        subtitle: blog.subtitle,
+        totalViews: blog.totalViews,
+        likes: blog.likes,
+        commentCount: blog.commentCount,
+        readTime: blog.readTime,
+        tags: blog.tags,
+        isVideo: blog.isVideo,
+        videoUrl,
+        series,
+      };
+    };
 
     const cleanSearchTerm = args.searchTerm?.trim();
     const sortOrder = args.sortOrder || "new";
@@ -941,7 +977,7 @@ export const getPaginatedPostsByType = query({
 
       return {
         ...searchResults,
-        page: await Promise.all(filteredPage.map(mapToCardDto)),
+        page: await Promise.all(filteredPage.map((blog) => mapToCardDto(ctx, blog))),
       };
     }
 
@@ -1000,7 +1036,7 @@ export const getPaginatedPostsByType = query({
 
       return {
         ...paginatedTagEntries,
-        page: await Promise.all(validBlogs.map(mapToCardDto)),
+        page: await Promise.all(validBlogs.map((blog) => mapToCardDto(ctx, blog))),
       };
     }
 
@@ -1042,7 +1078,7 @@ export const getPaginatedPostsByType = query({
 
     return {
       ...paginatedBlogs,
-      page: await Promise.all(filteredBlogs.map(mapToCardDto)),
+      page: await Promise.all(filteredBlogs.map((blog) => mapToCardDto(ctx, blog))),
     };
   },
 });

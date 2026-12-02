@@ -313,7 +313,7 @@ const schema = defineSchema({
   })
     .index("by_user", ["userId"]),
 
-conversations: defineTable({
+  conversations: defineTable({
     participantIds: v.array(v.string()), 
     lastMessageId: v.optional(v.id("messages")),
     lastMessageContent: v.optional(v.string()),

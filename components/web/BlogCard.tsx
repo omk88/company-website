@@ -1,16 +1,13 @@
-import { Eye, ThumbsUp, MessageSquare, Ellipsis, Copy } from "lucide-react";
+import { Eye, ThumbsUp, MessageSquare } from "lucide-react";
 import Image from "next/image";
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "../ui/hover-card";
 import { Badge } from "../ui/badge";
 import Link from "next/link";
-import { Button } from "../ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from "../ui/dropdown-menu";
-import { FaFacebook, FaXTwitter } from "react-icons/fa6";
-import { toast } from "sonner";
-import { RxLinkedinLogo } from "react-icons/rx";
 import { ProfileHoverCard, formatSmartDate } from "./ProfileHoverCard";
 import { Separator } from "../ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
+import { FunctionReturnType } from "convex/server";
+import { api } from "@/convex/_generated/api";
 
 interface BlogCardProps {
   id: string;
@@ -26,6 +23,9 @@ interface BlogCardProps {
   date: number;
   readTime: number | undefined;
   tags: Array<string>;
+  series?: NonNullable<
+    FunctionReturnType<typeof api.blogs.getPaginatedPostsByType>["page"][number]["series"]
+  > | null;
   variant?: "default" | "compact";
   isMobile?: boolean;
 }
@@ -44,6 +44,7 @@ export function BlogCard({
   readTime,
   tags,
   username,
+  series,
   variant = "default",
   isMobile,
 }: BlogCardProps) {
@@ -313,19 +314,32 @@ export function BlogCard({
 
       <div className="flex flex-col flex-1 justify-start p-4 min-w-0">
         <div className="min-w-0">
-          <div className="font-roboto flex items-center justify-between text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
-              <div className="flex items-center gap-1">
-                  <ProfileHoverCard authorUsername={username} displayName={displayName || username}>
-                      <span className="cursor-pointer">{displayName || username}</span>
-                  </ProfileHoverCard>
-                  
-                  <span>&middot;</span>
-                  
-                  <span>{formatSmartDate(date, false)}</span>
-              </div>
-              <div className="flex flex-row items-center gap-8">
-                  <span>{readTime} min read</span>
-              </div>
+          <div className="font-roboto flex items-center justify-between gap-2 text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+            <div className="flex min-w-0 items-center gap-1">
+              <ProfileHoverCard authorUsername={username} displayName={displayName || username}>
+                <span className="cursor-pointer whitespace-nowrap">{displayName || username}</span>
+              </ProfileHoverCard>
+
+              <span className="shrink-0">&middot;</span>
+
+              <span className="shrink-0 whitespace-nowrap">{formatSmartDate(date, false)}</span>
+
+              {series && (
+                <>
+                  <span className="shrink-0">&middot;</span>
+                  <span
+                    title={series.title}
+                    className="min-w-0 truncate max-w-[140px] sm:max-w-[180px]"
+                  >
+                    {series.title}
+                  </span>
+                </>
+              )}
+            </div>
+
+            <div className="flex shrink-0 flex-row items-center gap-8 whitespace-nowrap">
+              <span>{readTime} min read</span>
+            </div>
           </div>
         </div>
 

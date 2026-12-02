@@ -2,7 +2,7 @@
 
 import { api } from "@/convex/_generated/api";
 import { usePaginatedQuery } from "convex/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import SeriesCard from "./SeriesCard";
 import { Doc } from "@/convex/_generated/dataModel";
 import { FunctionReturnType } from "convex/server";
@@ -11,6 +11,7 @@ import { EmptyState } from "@/components/web/EmptyState";
 import { List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useCurrentUser } from "@/app/ConvexClientProvider";
+import { getMobileSnapshot, getServerSnapshot, subscribeToMobileBreakpoint } from "@/components/web/BlogFeed";
 
 type ProfileData = FunctionReturnType<typeof api.profiles.getProfileByUsername>;
 
@@ -28,6 +29,13 @@ interface ProfileArticleSeriesProps {
 }
 
 export function ProfileArticleSeries({ profile, preloadedData }: ProfileArticleSeriesProps) {
+
+  const isMobile = useSyncExternalStore(
+    subscribeToMobileBreakpoint,
+    getMobileSnapshot,
+    getServerSnapshot
+  );
+
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const userId = profile?.profile?.userId;
 
@@ -123,6 +131,7 @@ export function ProfileArticleSeries({ profile, preloadedData }: ProfileArticleS
                     series={series}
                     index={index}
                     isCompact={true}
+                    isMobile={isMobile}
                   />
                 </li>
               ))}
