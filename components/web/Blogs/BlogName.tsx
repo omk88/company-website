@@ -45,7 +45,7 @@ export function BlogName({ blog, username, displayName, date, readTime, isVideo 
                         />
                     </div>
                     <ProfileHoverCard authorUsername={username} displayName={displayName}>
-                        <span className="cursor-pointer">
+                        <span className="text-base cursor-pointer">
                             {authorName}
                         </span>
                     </ProfileHoverCard>
@@ -62,7 +62,7 @@ export function BlogName({ blog, username, displayName, date, readTime, isVideo 
                 </div>
 
                 {!isVideo && (
-                    <span className="text-sm text-zinc-500 font-medium">
+                    <span className="text-base text-zinc-500 font-medium">
                         {readTime} min read
                     </span>
                 )}

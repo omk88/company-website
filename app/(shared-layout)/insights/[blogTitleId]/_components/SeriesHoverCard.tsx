@@ -54,23 +54,23 @@ export function SeriesHoverCard({
                         </div>
 
                         <div className="flex flex-col gap-1 min-w-0">
-                            <h4 className="text-sm font-bold truncate leading-tight text-foreground group-hover:text-accent-foreground">
+                            <h4 className="text-base font-bold truncate leading-tight text-foreground group-hover:text-accent-foreground">
                                 {seriesData.title}
                             </h4>
                             {seriesData.description && (
-                                <p className="text-xs text-zinc-500 dark:text-zinc-400 group-hover:text-accent-foreground/80 line-clamp-2 leading-relaxed">
+                                <p className="text-sm text-zinc-500 dark:text-zinc-400 group-hover:text-accent-foreground/80 line-clamp-2 leading-relaxed">
                                     {seriesData.description}
                                 </p>
                             )}
                         </div>
 
                         <div className="pt-2 border-t border-zinc-200/60 dark:border-zinc-800 flex items-center justify-between">
-                            <div className="flex items-center gap-1.5 text-xs text-zinc-500 group-hover:text-accent-foreground/80 font-medium">
+                            <div className="flex items-center gap-1.5 text-sm text-zinc-500 group-hover:text-accent-foreground/80 font-medium">
                                 <List className="w-3.5 h-3.5" />
                                 <span>{seriesData.blogs?.length || 0} articles</span>
                             </div>
 
-                            <div className="flex items-center gap-1 text-xs font-semibold text-foreground group-hover:text-accent-foreground">
+                            <div className="flex items-center gap-1 text-sm font-semibold text-foreground group-hover:text-accent-foreground">
                                 <span>View Series</span>
                                 <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                             </div>
