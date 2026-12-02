@@ -2,12 +2,13 @@
 
 import { api } from "@/convex/_generated/api";
 import { usePaginatedQuery } from "convex/react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useSyncExternalStore } from "react";
 import SeriesCard from "../../_components/SeriesCard";
 import { EmptyState } from "@/components/web/EmptyState";
 import { CompactSeriesCardSkeleton } from "@/components/web/LoadingSkeletons/CompactSeriesCardSkeleton";
 import { FunctionReturnType } from "convex/server";
 import { Library } from "lucide-react";
+import { getMobileSnapshot, getServerSnapshot, subscribeToMobileBreakpoint } from "@/components/web/BlogFeed";
 
 type ProfileData = FunctionReturnType<typeof api.profiles.getProfileByUsername>;
 
@@ -18,6 +19,12 @@ interface LibraryCoursesProps {
 
 export function LibraryCourses({ profile, preloadedData }: LibraryCoursesProps) {
   const userId = profile?.profile?.userId;
+
+  const isMobile = useSyncExternalStore(
+    subscribeToMobileBreakpoint,
+    getMobileSnapshot,
+    getServerSnapshot
+  );
 
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
     api.courses.getPaginatedPurchasesByAuthor,
@@ -96,6 +103,7 @@ export function LibraryCourses({ profile, preloadedData }: LibraryCoursesProps) 
                   <SeriesCard
                     series={series}
                     isCompact={true}
+                    isMobile={isMobile}
                   />
                 </li>
               ))}
