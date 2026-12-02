@@ -3,7 +3,7 @@ import { fetchQuery } from 'convex/nextjs';
 import { MetadataRoute } from 'next';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = 'https://taqtiq.tech';
+  const baseUrl = 'https://www.taqtiq.tech';
 
   let blogPosts: Array<{ slug: string; updatedAt: number }> = [];
   let usernames: string[] = [];
