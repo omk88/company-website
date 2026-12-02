@@ -8,6 +8,7 @@ import { Separator } from "../ui/separator";
 import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
+import { SeriesHoverCard } from "@/app/(shared-layout)/insights/[blogTitleId]/_components/SeriesHoverCard";
 
 interface BlogCardProps {
   id: string;
@@ -327,12 +328,16 @@ export function BlogCard({
               {series && (
                 <>
                   <span className="shrink-0">&middot;</span>
-                  <span
-                    title={series.title}
-                    className="min-w-0 truncate max-w-[140px] sm:max-w-[180px]"
-                  >
-                    {series.title}
-                  </span>
+                  <SeriesHoverCard slug={series.slug} username={username}>
+                    <div className="flex min-w-0 items-center">
+                      <span
+                        title={series.title}
+                        className="cursor-pointer truncate max-w-[140px] sm:max-w-[180px]"
+                      >
+                        {series.title}
+                      </span>
+                    </div>
+                  </SeriesHoverCard>
                 </>
               )}
             </div>
