@@ -30,7 +30,10 @@ export function SeriesHoverCard({
     }
 
     return (
-        <div className="inline-block">
+        <Link
+            href={`/${username}/series/${slug}`}
+            className="inline-block"
+        >
             <HoverCard openDelay={100} closeDelay={100}>
                 <HoverCardTrigger asChild>
                     {children}
@@ -75,10 +78,9 @@ export function SeriesHoverCard({
                                 <ArrowUpRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                             </div>
                         </div>
-
                     </Link>
                 </HoverCardContent>
             </HoverCard>
-        </div>
+        </Link>
     );
 }

@@ -4,12 +4,14 @@ import { formatSmartDate, ProfileHoverCard } from "@/components/web/ProfileHover
 import { Doc } from "@/convex/_generated/dataModel";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { BookOpenText, Library } from "lucide-react";
+import { BookOpenText, Eye, Library, MessageSquare, ThumbsUp } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { getCurrencySymbol } from "./LeftSidebarArticleSeries";
+import { Separator } from "@/components/ui/separator";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type Series = Doc<"series"> & {
   imageUrl?: string | null;
@@ -23,9 +25,10 @@ interface ProfileArticleSeriesProps {
   series: Series;
   isCompact?: boolean;
   index?: number;
+  isMobile: boolean;
 }
 
-export default function SeriesCard({ series, isCompact = false }: ProfileArticleSeriesProps) {
+export default function SeriesCard({ series, isCompact = false, isMobile }: ProfileArticleSeriesProps) {
   const pathname = usePathname();
   const router = useRouter();
   const [isButtonHovered, setIsButtonHovered] = useState(false);
@@ -35,6 +38,94 @@ export default function SeriesCard({ series, isCompact = false }: ProfileArticle
   const targetArticleId = series.firstArticleId;
   const username = series.username;
   const displayName = series.displayName || username;
+
+  if (isMobile) {
+    return (
+      <div className="group flex flex-col md:flex-row h-auto md:h-[190px] rounded-none px-2">
+        <div 
+          onClick={() => router.push(`/${username}/series/${series.slug}`)}
+          className="rounded-2xl relative aspect-video md:aspect-auto w-full md:w-2/5 md:h-full overflow-hidden bg-muted border-b md:border-b-0 md:border-r border-border/50 shrink-0 block"
+        >
+          {imageUrl && (
+            <div className="relative w-full aspect-[16/9] bg-zinc-100 dark:bg-zinc-800">
+              <Image
+                src={imageUrl}
+                alt={series.title}
+                fill
+                className="object-cover"
+                sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+              />
+            </div>
+          )}
+        </div>
+
+        <div className="flex flex-col flex-1 justify-start py-2 min-w-0">
+          <div className="mt-1.5 min-w-0">
+            <div className="font-roboto flex items-start justify-between text-sm uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
+              
+              <div className="@container flex-1 min-w-0 pr-2">
+                <div className="flex flex-wrap items-center gap-y-0.5">
+                  <Link 
+                      href={`/${username}`}
+                  >
+                    <span className="cursor-pointer break-all">{displayName || username}</span>
+                  </Link>
+
+                  <span className="shrink-0 px-1 text-zinc-400 @[150px]:inline hidden">
+                    &middot;
+                  </span>
+
+                  <span className="shrink-0">{formatSmartDate(series._creationTime, false)}</span>
+
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <Link href={`/${username}/series/${series.slug}`} className="space-y-2 py-2 block hover:no-underline">
+            <h3 className="leading-tight text-lg font-bold tracking-tight line-clamp-2 text-foreground transition-colors duration-100 group-hover:text-blue-600 break-words">
+              {series.title}
+            </h3>
+            <p className="leading-tight text-zinc-600 dark:text-zinc-400 line-clamp-3 leading-relaxed text-base break-words">
+              {series.description}
+            </p>
+          </Link>
+
+          <div className="flex font-sans font-semibold items-center justify-between text-sm tracking-tight select-none w-full mt-auto">
+            {series.price && series.price > 0 ? (
+              <div className="flex items-center">
+                <Badge variant="outline" className="py-1 px-2.5 text-green-600 dark:text-green-300">
+                  <span>
+                    {series.currency ? getCurrencySymbol(series.currency) : ""}
+                    {series.price}
+                  </span>
+                </Badge>
+              </div>
+            ) : (
+              <div className="flex items-center">
+                <Badge variant="outline" className="py-1 px-2.5 text-green-600 dark:text-green-300">
+                  <span>Free</span>
+                </Badge>
+              </div>
+            )}
+
+            <div className="flex flex-row gap-1.5">
+              <div className="flex items-center ml-auto">
+                <Badge variant="outline" className="gap-1.5 py-1 px-2.5 text-zinc-600 dark:text-zinc-300">
+                  <Library className="w-3.5 h-3.5" />
+                  <span>
+                    {series.articleCount} {series.articleCount === 1 ? "Article" : "Articles"}
+                  </span>
+                </Badge>
+              </div>
+            </div>
+          </div>
+
+        </div>
+        <Separator className="my-4" />
+      </div>
+    );
+  }
 
   if (isCompact) {
     return (

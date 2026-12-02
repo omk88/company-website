@@ -61,6 +61,7 @@ function StandardBlogFeed({
   preloadedData,
   isInitialFeed,
 }: StandardBlogFeedProps) {
+
   const isMobile = useSyncExternalStore(
     subscribeToMobileBreakpoint,
     getMobileSnapshot,
@@ -195,6 +196,13 @@ function CoursesFeed({
   preloadedData,
   isInitialFeed,
 }: BlogFeedProps) {
+
+  const isMobile = useSyncExternalStore(
+    subscribeToMobileBreakpoint,
+    getMobileSnapshot,
+    getServerSnapshot
+  );
+
   const trimmedSearch = searchTerm.trim();
 
   const { results, status, loadMore } = usePaginatedQuery(
@@ -267,6 +275,7 @@ function CoursesFeed({
                   series={series}
                   isCompact={false}
                   index={index}
+                  isMobile={isMobile}
                 />
               </li>
             ))}
