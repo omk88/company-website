@@ -9,21 +9,24 @@ import { CompactBlogCardSkeleton } from "@/components/web/LoadingSkeletons/Compa
 import { Library } from "lucide-react";
 import { useCurrentUser } from "@/app/ConvexClientProvider";
 
+const PAGE_SIZE = 7;
+
 interface SeriesItemsProps {
   slug: string;
   preloadedData?: any;
+  initialReaderKey?: string;
 }
 
-export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
+export function SeriesItems({ slug, preloadedData, initialReaderKey }: SeriesItemsProps) {
 
   const currentUser = useCurrentUser();
 
-  const readerKey = currentUser?.userId;
+  const readerKey = currentUser === undefined ? initialReaderKey : currentUser?.userId ?? undefined;
 
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
     api.series.getPaginatedSeriesItemsBySlug,
     slug ? { slug, readerKey } : "skip",
-    { initialNumItems: 7 }
+    { initialNumItems: PAGE_SIZE }
   );
 
   const isFirstLoad = status === "LoadingFirstPage";

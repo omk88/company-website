@@ -88,8 +88,13 @@ export async function generateMetadata({ params }: ArticleSeriesPageProps): Prom
 export default async function ArticleSeriesPage({ params }: ArticleSeriesPageProps) {
     const { slug, username } = await params;
     
-    const user = await getServerAuth();
-    const series = await getSeriesData(slug, user?.initialProfile?.userId);
+    const auth = await getServerAuth();
+    const initialReaderKey = auth?.initialProfile?.userId;
+
+    const [series, initialSeriesItems] = await Promise.all([
+        getSeriesData(slug, initialReaderKey),
+        getInitialSeriesItemsData(slug, initialReaderKey),
+    ]);
 
     const baseUrl = process.env.NODE_ENV === "development"
         ? "http://localhost:3000"
@@ -121,7 +126,11 @@ export default async function ArticleSeriesPage({ params }: ArticleSeriesPagePro
 
                 <div className="w-full md:flex-1 md:flex md:flex-row md:min-w-0 md:pt-16">
                     <div className="flex-1 min-w-0">
-                        <SeriesItems slug={slug} />
+                        <SeriesItems
+                            slug={slug}
+                            initialReaderKey={initialReaderKey}
+                            preloadedData={initialSeriesItems}
+                        />
                     </div>
 
                     <aside
