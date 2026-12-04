@@ -383,6 +383,7 @@ export const getPaginatedSeriesItemsBySlug = query({
   args: {
     slug: v.string(),
     paginationOpts: paginationOptsValidator,
+    readerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     const series = await ctx.db
@@ -399,16 +400,33 @@ export const getPaginatedSeriesItemsBySlug = query({
       .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
       .paginate(args.paginationOpts);
 
-    const blogs = await Promise.all(
+    const itemsWithProgress = await Promise.all(
       paginatedItems.page.map(async (item) => {
         const blog = await ctx.db.get(item.articleId);
-        return blog;
+        if (!blog) return null;
+
+        let maxScrollPercent = 0;
+        if (args.readerKey) {
+          const progress = await ctx.db
+            .query("articleProgress")
+            .withIndex("by_reader_and_blog", (q) => 
+              q.eq("readerKey", args.readerKey!).eq("blogId", blog._id)
+            )
+            .unique();
+
+            maxScrollPercent = progress?.maxScrollPercent ?? 0;
+        }
+
+        return {
+          ...blog,
+          maxScrollPercent,
+        };
       })
     );
 
     return {
       ...paginatedItems,
-      page: blogs.filter(Boolean),
+      page: itemsWithProgress.filter((b): b is NonNullable<typeof b> => b !== null),
     };
   },
 });

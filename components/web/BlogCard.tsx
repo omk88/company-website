@@ -9,6 +9,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "../ui/popover";
 import { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import { SeriesHoverCard } from "@/app/(shared-layout)/insights/[blogTitleId]/_components/SeriesHoverCard";
+import { Progress } from "../ui/progress";
 
 interface BlogCardProps {
   id: string;
@@ -27,6 +28,7 @@ interface BlogCardProps {
   series?: NonNullable<
     FunctionReturnType<typeof api.blogs.getPaginatedPostsByType>["page"][number]["series"]
   > | null;
+  maxScrollPercent: number;
   variant?: "default" | "compact";
   isMobile?: boolean;
 }
@@ -46,6 +48,7 @@ export function BlogCard({
   tags,
   username,
   series,
+  maxScrollPercent,
   variant = "default",
   isMobile,
 }: BlogCardProps) {
@@ -188,106 +191,117 @@ export function BlogCard({
   }
 
   if (isCompact) {
+    const progress = maxScrollPercent ?? 0;
+
     return (
-      <div className="group flex flex-col gap-2 p-2 bg-zinc-50/80 hover:bg-zinc-100/90 rounded-xl transition-colors duration-100 dark:bg-muted/30">
-        <div className="flex items-center justify-between p-1 gap-2">
-          <Link href={`/insights/${blogTitleId}`} className="block hover:no-underline flex-1 min-w-0">
-            <h3 className="leading-tight text-lg md:text-sm font-bold tracking-tight line-clamp-1 text-foreground transition-colors group-hover:text-blue-600">
-              {title}
-            </h3>
-            <p className="leading-tight text-zinc-600 dark:text-zinc-400 line-clamp-2 text-base md:text-xs mt-0.5">
-              {subtitle}
-            </p>
-          </Link>
+      <div className="group overflow-hidden rounded-xl bg-zinc-50/80 hover:bg-zinc-100/90 transition-colors duration-100 dark:bg-muted/30">
+        {progress > 0 && (
+          <Progress
+            value={progress}
+            className="h-1 w-full rounded-none bg-transparent"
+          />
+        )}
 
-          {imageUrl && (
-            <Link 
-              href={`/insights/${blogTitleId}`}
-              className="relative w-14 h-14 shrink-0 overflow-hidden rounded-xl block"
-            >
-              <Image
-                src={imageUrl}
-                alt={title}
-                fill
-                className="object-cover aspect-[4/3]"
-                sizes="64px"
-              />
+        <div className="flex flex-col gap-2 p-2">
+          <div className="flex items-center justify-between p-1 gap-2">
+            <Link href={`/insights/${blogTitleId}`} className="block hover:no-underline flex-1 min-w-0">
+              <h3 className="leading-tight text-lg md:text-sm font-bold tracking-tight line-clamp-1 text-foreground transition-colors group-hover:text-blue-600">
+                {title}
+              </h3>
+              <p className="leading-tight text-zinc-600 dark:text-zinc-400 line-clamp-2 text-base md:text-xs mt-0.5">
+                {subtitle}
+              </p>
             </Link>
-          )}
-        </div>
 
-        <div className="flex flex-col md:flex-row items-start font-semibold gap-2 justify-between text-lg md:text-xs tracking-tight select-none">
-          <div className="flex items-center gap-4 px-1">
-            <div className="flex items-center gap-1">
-              <Eye className="size-3.5 md:size-3.5" />
-              <span>{totalViews}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <ThumbsUp className="size-3.5 md:size-3.5" />
-              <span>{likes}</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <MessageSquare className="size-3.5 md:size-3.5" />
-              <span>{commentCount}</span>
-            </div>
-            <time className="capitalize text-base md:text-xs text-zinc-400">
-              {formatSmartDate(date, false)}
-            </time>
+            {imageUrl && (
+              <Link
+                href={`/insights/${blogTitleId}`}
+                className="relative w-14 h-14 shrink-0 overflow-hidden rounded-xl block"
+              >
+                <Image
+                  src={imageUrl}
+                  alt={title}
+                  fill
+                  className="object-cover aspect-[4/3]"
+                  sizes="64px"
+                />
+              </Link>
+            )}
           </div>
 
-          <div className="flex items-center gap-2 shrink-0 max-w-[55%] justify-end">
-            {tags && tags.length > 0 ? (
-              <>
-                <div className="flex flex-row gap-1 items-center justify-end">
-                  {tags.slice(0, 2).map((tag) => (
-                    <Badge 
-                      key={tag} 
-                      variant="outline" 
-                      className="font-sans text-xs md:text-[10px] px-2 py-1.5 md:px-1.5 md:py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-                    >
-                      <span className="capitalize">{tag}</span>
-                    </Badge>
-                  ))}
-                </div>
-                
-                {tags.length > 2 && (
-                  <HoverCard openDelay={100} closeDelay={100}>
-                    <HoverCardTrigger asChild>
-                      <Badge 
-                        variant="outline" 
-                        className="font-mono text-base md:text-[10px] px-2 py-1.5 md:px-1.5 md:py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 cursor-help hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors shrink-0"
+          <div className="flex flex-col md:flex-row items-start font-semibold gap-2 justify-between text-lg md:text-xs tracking-tight select-none">
+            <div className="flex items-center gap-4 px-1">
+              <div className="flex items-center gap-1">
+                <Eye className="size-3.5 md:size-3.5" />
+                <span>{totalViews}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <ThumbsUp className="size-3.5 md:size-3.5" />
+                <span>{likes}</span>
+              </div>
+              <div className="flex items-center gap-1">
+                <MessageSquare className="size-3.5 md:size-3.5" />
+                <span>{commentCount}</span>
+              </div>
+              <time className="capitalize text-base md:text-xs text-zinc-400">
+                {formatSmartDate(date, false)}
+              </time>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 max-w-[55%] justify-end">
+              {tags && tags.length > 0 ? (
+                <>
+                  <div className="flex flex-row gap-1 items-center justify-end">
+                    {tags.slice(0, 2).map((tag) => (
+                      <Badge
+                        key={tag}
+                        variant="outline"
+                        className="font-sans text-xs md:text-[10px] px-2 py-1.5 md:px-1.5 md:py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                       >
-                        +{tags.length - 2}
+                        <span className="capitalize">{tag}</span>
                       </Badge>
-                    </HoverCardTrigger>
-                    
-                    <HoverCardContent side="top" align="end" className="w-auto max-w-[220px] p-2.5">
-                      <div className="space-y-1.5">
-                        <h4 className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">More Topics</h4>
-                        <div className="flex flex-wrap gap-1 max-h-[120px] overflow-y-auto">
-                          {tags.slice(2).map((tag) => (
-                            <Badge 
-                              key={tag} 
-                              variant="outline" 
-                              className="font-mono text-[10px] px-1.5 py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
-                            >
-                              <span className="capitalize">{tag}</span>
-                            </Badge>
-                          ))}
+                    ))}
+                  </div>
+
+                  {tags.length > 2 && (
+                    <HoverCard openDelay={100} closeDelay={100}>
+                      <HoverCardTrigger asChild>
+                        <Badge
+                          variant="outline"
+                          className="font-mono text-base md:text-[10px] px-2 py-1.5 md:px-1.5 md:py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 cursor-help hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors shrink-0"
+                        >
+                          +{tags.length - 2}
+                        </Badge>
+                      </HoverCardTrigger>
+
+                      <HoverCardContent side="top" align="end" className="w-auto max-w-[220px] p-2.5">
+                        <div className="space-y-1.5">
+                          <h4 className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">More Topics</h4>
+                          <div className="flex flex-wrap gap-1 max-h-[120px] overflow-y-auto">
+                            {tags.slice(2).map((tag) => (
+                              <Badge
+                                key={tag}
+                                variant="outline"
+                                className="font-mono text-[10px] px-1.5 py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300"
+                              >
+                                <span className="capitalize">{tag}</span>
+                              </Badge>
+                            ))}
+                          </div>
                         </div>
-                      </div>
-                    </HoverCardContent>
-                  </HoverCard>
-                )}
-              </>
-            ) : (
-              <Badge 
-                variant="outline" 
-                className="font-mono text-[10px] px-1.5 py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-500"
-              >
-                General
-              </Badge>
-            )}
+                      </HoverCardContent>
+                    </HoverCard>
+                  )}
+                </>
+              ) : (
+                <Badge
+                  variant="outline"
+                  className="font-mono text-[10px] px-1.5 py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-500"
+                >
+                  General
+                </Badge>
+              )}
+            </div>
           </div>
         </div>
       </div>

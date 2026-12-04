@@ -2,11 +2,12 @@
 
 import { api } from "@/convex/_generated/api";
 import { usePaginatedQuery } from "convex/react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef } from "react";
 import { BlogCard } from "@/components/web/BlogCard";
 import { EmptyState } from "@/components/web/EmptyState";
 import { CompactBlogCardSkeleton } from "@/components/web/LoadingSkeletons/CompactBlogCardSkeleton";
 import { Library } from "lucide-react";
+import { useCurrentUser } from "@/app/ConvexClientProvider";
 
 interface SeriesItemsProps {
   slug: string;
@@ -14,9 +15,14 @@ interface SeriesItemsProps {
 }
 
 export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
+
+  const currentUser = useCurrentUser();
+
+  const readerKey = currentUser?.userId;
+
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
     api.series.getPaginatedSeriesItemsBySlug,
-    slug ? { slug } : "skip",
+    slug ? { slug, readerKey } : "skip",
     { initialNumItems: 7 }
   );
 
@@ -105,6 +111,7 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                     readTime={blog.readTime}
                     tags={blog.tags}
                     variant="compact"
+                    maxScrollPercent={blog.maxScrollPercent}
                   />
                 </li>
               ))}
