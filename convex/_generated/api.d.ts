@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as articleProgress from "../articleProgress.js";
 import type * as auth from "../auth.js";
 import type * as avatarCleanup from "../avatarCleanup.js";
 import type * as avatars from "../avatars.js";
@@ -46,6 +47,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  articleProgress: typeof articleProgress;
   auth: typeof auth;
   avatarCleanup: typeof avatarCleanup;
   avatars: typeof avatars;

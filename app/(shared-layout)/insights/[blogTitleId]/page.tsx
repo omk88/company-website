@@ -10,6 +10,7 @@ import { BlogContent } from "@/components/web/Blogs/BlogContent";
 import { BlogStoreHydrator } from "@/components/web/BlogStoreHydrator";
 import { MobileControls } from "./_components/MobileControls";
 import ScrollToTop from "@/hooks/resetScroll";
+import { ArticleProgressTracker } from "./_components/ArticleProgressTracker";
 
 interface BlogPageProps {
   params: Promise<{ blogTitleId: string }>;
@@ -136,11 +137,13 @@ export default async function BlogPage({ params }: BlogPageProps) {
 
         <main className="flex-1 min-w-0 md:px-0 px-1 pt-13.5 md:pt-16 pb-16">
           <div className="max-w-3xl mx-auto">
-            <BlogContent
-              blog={blog}
-              primarySeries={series ?? null}
-              preloadedComments={preloadedComments}
-            />
+            <ArticleProgressTracker blogId={blog._id}>
+              <BlogContent
+                blog={blog}
+                primarySeries={series ?? null}
+                preloadedComments={preloadedComments}
+              />
+            </ArticleProgressTracker>
           </div>
         </main>
 

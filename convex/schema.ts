@@ -358,6 +358,20 @@ const schema = defineSchema({
     .index("by_user_and_series", ["userId", "seriesId"])
     .index("by_stripeSessionId", ["stripeSessionId"]),
 
+  articleProgress: defineTable({
+    readerKey: v.string(),
+    userId: v.optional(v.string()),
+    blogId: v.id("blogs"),
+
+    maxScrollPercent: v.number(),
+    currentScrollPercent: v.number(),
+    activeSeconds: v.number(),
+    completed: v.boolean(),
+    completedAt: v.optional(v.number()),
+    lastSeenAt: v.number(),
+  })
+    .index("by_reader_and_blog", ["readerKey", "blogId"])
+    .index("by_blog", ["blogId"]),
 });
 
 export default schema;

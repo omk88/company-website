@@ -442,7 +442,6 @@ export const updatePost = mutation({
     storageIdPng: v.optional(v.string()), 
   },
   handler: async (ctx, args) => {
-    const { identity, profile } = await requireActiveUser(ctx);
 
     await claimMarkdownImages(ctx, args.content);
 
