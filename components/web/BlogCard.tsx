@@ -191,14 +191,39 @@ export function BlogCard({
   }
 
   if (isCompact) {
-    const progress = maxScrollPercent ?? 0;
+    const progress = Math.max(0, Math.min(100, maxScrollPercent ?? 0));
+    const COMPLETION_THRESHOLD = 85;
+
+    const status = 
+      progress <= 0
+      ? "unstarted"
+      : progress >= COMPLETION_THRESHOLD
+      ? "completed"
+      : "in_progress";
+
+    const cardSurfaceClasses = {
+      unstarted:
+        "bg-zinc-50/80 hover:bg-zinc-100/90 dark:bg-muted/30",
+      in_progress:
+        "bg-amber-50/75 hover:bg-amber-100/80 dark:bg-amber-950/25 dark:hover:bg-amber-950/35",
+      completed:
+        "bg-emerald-50/75 hover:bg-emerald-100/80 dark:bg-emerald-950/25 dark:hover:bg-emerald-950/35",
+    }[status];
+
+    const progressTrackAndBarClasses = {
+      unstarted: "",
+      in_progress: "bg-amber-200/60 dark:bg-amber-900/40 [&>div]:bg-amber-500 dark:[&>div]:bg-amber-400",
+      completed: "bg-emerald-200/60 dark:bg-emerald-900/40 [&>div]:bg-emerald-500 dark:[&>div]:bg-emerald-400",
+    }[status];
 
     return (
-      <div className="group overflow-hidden rounded-xl bg-zinc-50/80 hover:bg-zinc-100/90 transition-colors duration-100 dark:bg-muted/30">
-        {progress > 0 && (
+      <div
+        className={`group overflow-hidden rounded-xl transition-colors duration-100 ${cardSurfaceClasses}`}
+      >
+        {status !== "unstarted" && (
           <Progress
             value={progress}
-            className="h-1 w-full rounded-none bg-transparent"
+            className={`h-1 w-full rounded-none ${progressTrackAndBarClasses}`}
           />
         )}
 
