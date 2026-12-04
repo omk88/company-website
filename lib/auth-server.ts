@@ -22,6 +22,7 @@ export async function getServerAuth() {
       isAuth: !!user,
       initialImage: user?.profile?.profilePicUrl || null,
       initialProfile: user?.profile ? {
+        userId: user.profile.userId,
         username: user.profile.username,
         displayName: user.profile.displayName,
       } : null,
@@ -44,4 +45,4 @@ export async function getCurrentUserProfile(ctx: QueryCtx | MutationCtx) {
 
   return {
     ...profile,
-  }}
+}}

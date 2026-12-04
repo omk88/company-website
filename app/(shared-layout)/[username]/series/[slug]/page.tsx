@@ -7,13 +7,14 @@ import { LeftSidebarArticleSeries } from "../../_components/LeftSidebarArticleSe
 import { RightSidebarArticleSeries } from "../../_components/RightSidebarArticleSeries";
 import { SeriesItems } from "../../_components/SeriesItems";
 import { PurchaseSeriesBar } from "../../_components/PurchaseSeriesBar";
+import { getServerAuth } from "@/lib/auth-server";
 
 interface ArticleSeriesPageProps {
     params: Promise<{ slug: string; username: string }>;
 }
 
-const getSeriesData = cache(async (slug: string) => {
-    return await fetchQuery(api.series.getSeriesBySlug, { slug });
+const getSeriesData = cache(async (slug: string, readerKey?: string) => {
+    return await fetchQuery(api.series.getSeriesBySlug, { slug, readerKey });
 });
 
 export async function generateMetadata({ params }: ArticleSeriesPageProps): Promise<Metadata> {
@@ -74,7 +75,8 @@ export async function generateMetadata({ params }: ArticleSeriesPageProps): Prom
 
 export default async function ArticleSeriesPage({ params }: ArticleSeriesPageProps) {
     const { slug, username } = await params;
-    const series = await getSeriesData(slug);
+    const user = await getServerAuth();
+    const series = await getSeriesData(slug, user?.initialProfile?.userId);
 
     const baseUrl = process.env.NODE_ENV === "development"
         ? "http://localhost:3000"

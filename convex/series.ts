@@ -432,7 +432,10 @@ export const getPaginatedSeriesItemsBySlug = query({
 });
 
 export const getSeriesBySlug = query({
-  args: { slug: v.string() },
+  args: {
+    slug: v.string(),
+    readerKey: v.optional(v.string()),
+  },
   handler: async (ctx, args) => {
     const series = await ctx.db
       .query("series")
@@ -468,16 +471,47 @@ export const getSeriesBySlug = query({
       .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
       .collect();
 
-    const blogs = await Promise.all(
+    const blogsWithProgress = await Promise.all(
       seriesItems.map(async (item) => {
         const blog = await ctx.db.get(item.articleId);
-        return blog ? { ...blog, order: item.order } : null;
+        if (!blog) return null;
+
+        let maxScrollPercent = 0;
+        let completed = false;
+
+        if (args.readerKey) {
+          const progress = await ctx.db
+            .query("articleProgress")
+            .withIndex("by_reader_and_blog", (q) =>
+              q.eq("readerKey", args.readerKey!).eq("blogId", blog._id)
+            )
+            .unique();
+
+          maxScrollPercent = progress?.maxScrollPercent ?? 0;
+          completed = progress?.completed ?? false;
+        }
+
+        return {
+          ...blog,
+          order: item.order,
+          maxScrollPercent,
+          completed,
+        };
       })
     );
 
-    const validBlogs = blogs.filter(Boolean);
+    const validBlogs = blogsWithProgress.filter(
+      (b): b is NonNullable<typeof b> => b !== null
+    );
+
     const articlesCount = validBlogs.length;
     const totalReadTime = validBlogs.reduce((acc, blog) => acc + (blog?.readTime ?? 0), 0);
+
+    const completedArticles = validBlogs.filter((blog) => blog.completed).length;
+    const totalScrollSum = validBlogs.reduce((acc, blog) => acc + blog.maxScrollPercent, 0);
+
+    const averageScrollPercent = articlesCount > 0 ? Math.round(totalScrollSum / articlesCount) : 0;
+    const completionPercent = articlesCount > 0 ? Math.round((completedArticles / articlesCount) * 100) : 0;
 
     return {
       ...series,
@@ -493,6 +527,12 @@ export const getSeriesBySlug = query({
       blogs: validBlogs,
       articlesCount,
       totalReadTime,
+      courseProgress: {
+        averageScrollPercent,
+        completionPercent,
+        completedArticles,
+        totalArticles: articlesCount,
+      },
     };
   },
 });
