@@ -13,9 +13,21 @@ interface ArticleSeriesPageProps {
     params: Promise<{ slug: string; username: string }>;
 }
 
+const INITIAL_PAGE_SIZE = 7;
+
 const getSeriesData = cache(async (slug: string, readerKey?: string) => {
     return await fetchQuery(api.series.getSeriesBySlug, { slug, readerKey });
 });
+
+const getInitialSeriesItemsData = cache(
+    async (slug: string, readerKey?: string) => {
+        return await fetchQuery(api.series.getPaginatedSeriesItemsBySlug, {
+            slug,
+            readerKey,
+            paginationOpts: { numItems: INITIAL_PAGE_SIZE, cursor: null },
+        });
+    }
+);
 
 export async function generateMetadata({ params }: ArticleSeriesPageProps): Promise<Metadata> {
     const { slug, username } = await params;
@@ -75,6 +87,7 @@ export async function generateMetadata({ params }: ArticleSeriesPageProps): Prom
 
 export default async function ArticleSeriesPage({ params }: ArticleSeriesPageProps) {
     const { slug, username } = await params;
+    
     const user = await getServerAuth();
     const series = await getSeriesData(slug, user?.initialProfile?.userId);
 
