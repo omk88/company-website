@@ -1,8 +1,8 @@
 "use client";
 
 import { api } from "@/convex/_generated/api";
-import { usePaginatedQuery } from "convex/react";
-import { useEffect, useRef } from "react";
+import { useConvexAuth, usePaginatedQuery } from "convex/react";
+import { useEffect, useMemo, useRef } from "react";
 import { BlogCard } from "@/components/web/BlogCard";
 import { EmptyState } from "@/components/web/EmptyState";
 import { CompactBlogCardSkeleton } from "@/components/web/LoadingSkeletons/CompactBlogCardSkeleton";
@@ -16,6 +16,9 @@ interface SeriesItemsProps {
 }
 
 export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
+  
+  const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
+  const knownProgressRef = useRef(new Map<string, number>());
 
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
     api.series.getPaginatedSeriesItemsBySlug,
@@ -31,16 +34,64 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
     lastResultsRef.current = results;
   }
 
-  const preloadedItems = Array.isArray(preloadedData)
-    ? preloadedData
-    : preloadedData?.page ?? [];
+  const preloadedItems = useMemo(
+    () => 
+      Array.isArray(preloadedData)
+        ? preloadedData
+        : preloadedData?.page ?? [],
+    [preloadedData]
+  );
 
-  const displayResults =
+  const preloadedProgressById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of preloadedItems) {
+      if (item?._id && (item.maxScrollPercent ?? 0) > 0) {
+        map.set(item._id, item.maxScrollPercent ?? 0);
+      }
+    }
+    return map;
+  }, [preloadedItems]);
+
+  for (const [id, percent] of preloadedProgressById.entries()) {
+    if (!knownProgressRef.current.has(id)) {
+      knownProgressRef.current.set(id, percent);
+    }
+  }
+
+  const rawDisplayResults =
     results.length > 0
       ? results
       : isFirstLoad && preloadedItems.length > 0
       ? preloadedItems
       : lastResultsRef.current;
+
+  const displayResults = rawDisplayResults.map((blog: any) => {
+    const incoming = blog.maxScrollPercent ?? 0;
+
+    if (!isAuthLoading && !isAuthenticated) {
+      knownProgressRef.current.delete(blog._id);
+      return incoming === 0 ? blog : { ...blog, maxScrollPercent: 0 };
+    }
+
+    if (incoming > 0) {
+      knownProgressRef.current.set(blog._id, incoming);
+      return blog;
+    }
+
+    const fallbackProgress = 
+      knownProgressRef.current.get(blog._id) ??
+      preloadedProgressById.get(blog._id) ??
+      0;
+  
+    if (isAuthLoading && fallbackProgress > 0) {
+      return {
+        ...blog,
+        maxScrollPercent: fallbackProgress,
+      };
+    }
+
+    return blog;
+  });
 
   const hasInitialData = displayResults.length > 0 || preloadedItems.length > 0;
   const isInitialLoading = isFirstLoad && !hasInitialData;
