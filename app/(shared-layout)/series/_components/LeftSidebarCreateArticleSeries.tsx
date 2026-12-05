@@ -70,10 +70,6 @@ export function LeftSidebarCreateArticleSeries({
   } = useSeriesStore();
 
   const stagedBlogIds = stagedBlogs.map((b) => b._id);
-  const totalReadMinutes = stagedBlogs.reduce(
-    (acc, blog) => acc + (blog.readTime || 0),
-    0
-  );
 
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);

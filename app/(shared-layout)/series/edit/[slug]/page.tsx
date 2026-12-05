@@ -22,7 +22,7 @@ export default async function EditArticleSeriesPage({
 
     return (
         <ArticleSeriesEditor
-            seriesId={typedSeriesId}
+            slug={slug}
             initialSeries={initialSeries}
         />
     );

@@ -12,7 +12,11 @@ interface SeriesState {
   setSeriesTitle: (title: string) => void;
   setDescription: (desc: string) => void;
   setStagedBlogs: (blogs: Doc<"blogs">[]) => void;
-  hydrateSeries: (data: { title: string; description?: string; blogs: Doc<"blogs">[] }) => void;
+  hydrateSeries: (data: {
+    title: string;
+    description?: string;
+    blogs: StagedSeriesBlog[];
+  }) => void;
   resetSeries: () => void;
 }
 
@@ -24,6 +28,10 @@ export const useSeriesStore = create<SeriesState>((set) => ({
   setDescription: (description) => set({ description }),
   setStagedBlogs: (stagedBlogs) => set({ stagedBlogs }),
   hydrateSeries: ({ title, description, blogs }) => 
-    set({ seriesTitle: title, description: description || "", stagedBlogs: blogs }),
+    set({ 
+      seriesTitle: title, 
+      description: description || "", 
+      stagedBlogs: blogs ?? [],
+    }),
   resetSeries: () => set({ seriesTitle: "", description: "", stagedBlogs: [] }),
 }));

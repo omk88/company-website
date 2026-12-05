@@ -108,7 +108,7 @@ export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
             className="cursor-pointer w-fit text-base p-4 ml-auto"
             asChild
           >
-            <Link href={`/create-article-series?id=${series._id}`}>
+            <Link href={`/series/edit/${series.slug}`}>
               Edit Series
             </Link>
           </Button>
