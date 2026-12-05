@@ -169,6 +169,7 @@ function StandardBlogFeed({
                     tags={blog.tags}
                     series={blog.series}
                     isMobile={isMobile}
+                    maxScrollPercent={blog.maxScrollPercent}
                   />
                 )}
               </li>

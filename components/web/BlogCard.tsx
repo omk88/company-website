@@ -54,6 +54,32 @@ export function BlogCard({
 }: BlogCardProps) {
   const isCompact = variant === "compact";
 
+  const progress = Math.max(0, Math.min(100, maxScrollPercent ?? 0));
+  const COMPLETION_THRESHOLD = 85;
+
+  const status = 
+    progress <= 0
+    ? "unstarted"
+    : progress >= COMPLETION_THRESHOLD
+    ? "completed"
+    : "in_progress";
+
+  const cardSurfaceClasses = {
+    unstarted:
+      "bg-zinc-50/80 hover:bg-zinc-100/90 dark:bg-muted/30",
+    in_progress:
+      "bg-amber-50/75 hover:bg-amber-100/80 dark:bg-amber-950/25 dark:hover:bg-amber-950/35",
+    completed:
+      "bg-emerald-50/75 hover:bg-emerald-100/80 dark:bg-emerald-950/25 dark:hover:bg-emerald-950/35",
+  }[status];
+
+  const progressTrackAndBarClasses = {
+    unstarted: "",
+    in_progress: "bg-amber-200/60 dark:bg-amber-900/40 [&>div]:bg-amber-500 dark:[&>div]:bg-amber-400",
+    completed: "bg-emerald-200/60 dark:bg-emerald-900/40 [&>div]:bg-emerald-500 dark:[&>div]:bg-emerald-400",
+  }[status];
+
+
   if (isMobile) {
     return (
       <div className="group flex flex-col md:flex-row h-auto md:h-[190px] rounded-none px-2">
@@ -191,30 +217,6 @@ export function BlogCard({
   }
 
   if (isCompact) {
-    const progress = Math.max(0, Math.min(100, maxScrollPercent ?? 0));
-    const COMPLETION_THRESHOLD = 85;
-
-    const status = 
-      progress <= 0
-      ? "unstarted"
-      : progress >= COMPLETION_THRESHOLD
-      ? "completed"
-      : "in_progress";
-
-    const cardSurfaceClasses = {
-      unstarted:
-        "bg-zinc-50/80 hover:bg-zinc-100/90 dark:bg-muted/30",
-      in_progress:
-        "bg-amber-50/75 hover:bg-amber-100/80 dark:bg-amber-950/25 dark:hover:bg-amber-950/35",
-      completed:
-        "bg-emerald-50/75 hover:bg-emerald-100/80 dark:bg-emerald-950/25 dark:hover:bg-emerald-950/35",
-    }[status];
-
-    const progressTrackAndBarClasses = {
-      unstarted: "",
-      in_progress: "bg-amber-200/60 dark:bg-amber-900/40 [&>div]:bg-amber-500 dark:[&>div]:bg-amber-400",
-      completed: "bg-emerald-200/60 dark:bg-emerald-900/40 [&>div]:bg-emerald-500 dark:[&>div]:bg-emerald-400",
-    }[status];
 
     return (
       <div
@@ -335,7 +337,6 @@ export function BlogCard({
 
   return (
     <div className="group flex flex-col md:flex-row h-auto md:h-[190px] border border-border/50 rounded-none transition-colors duration-100 hover:bg-muted bg-background/95">
-      
       <Link 
         href={`/insights/${blogTitleId}`}
         className="relative aspect-video md:aspect-auto w-full md:w-2/5 md:h-full overflow-hidden bg-muted border-b md:border-b-0 md:border-r border-border/50 shrink-0 block"
@@ -352,7 +353,7 @@ export function BlogCard({
         </div>
       </Link>
 
-      <div className="flex flex-col flex-1 justify-start p-4 min-w-0">
+      <div className="relative flex flex-col flex-1 justify-start p-4 min-w-0">
         <div className="min-w-0">
           <div className="font-roboto flex items-center justify-between gap-2 text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
             <div className="flex min-w-0 items-center gap-1">
@@ -462,6 +463,18 @@ export function BlogCard({
             )}
           </div>
         </div>
+
+        {progress > 0 && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] w-full bg-transparent overflow-hidden"
+          >
+            <div 
+              className="h-full bg-black transition-all duration-300"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

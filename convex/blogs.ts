@@ -928,11 +928,19 @@ export const getPaginatedPostsByType = query({
     }
 
     const mapToCardDto = async (ctx: QueryCtx, blog: any) => {
-      const [videoUrl, series] = await Promise.all([
+      const [videoUrl, series, progress] = await Promise.all([
         blog.videoStorageId
           ? ctx.storage.getUrl(blog.videoStorageId)
           : Promise.resolve(undefined),
         getSeriesForBlog(ctx, blog._id),
+        currentUserId
+          ? ctx.db
+            .query("articleProgress")
+            .withIndex("by_reader_and_blog", (q) => 
+              q.eq("readerKey", currentUserId).eq("blogId", blog._id)
+            )
+            .unique()
+          : Promise.resolve(null),
       ]);
 
       return {
@@ -952,6 +960,8 @@ export const getPaginatedPostsByType = query({
         isVideo: blog.isVideo,
         videoUrl,
         series,
+        maxScrollPercent: progress?.maxScrollPercent ?? 0,
+        completed: progress?.completed ?? false,
       };
     };
 
