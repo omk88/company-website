@@ -441,9 +441,11 @@ export const getPaginatedSeriesItemsBySlug = query({
   args: {
     slug: v.string(),
     paginationOpts: paginationOptsValidator,
-    readerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    const readerKey = identity?.subject;
+
     const series = await ctx.db
       .query("series")
       .withIndex("by_slug", (q) => q.eq("slug", args.slug))
@@ -464,11 +466,11 @@ export const getPaginatedSeriesItemsBySlug = query({
         if (!blog) return null;
 
         let maxScrollPercent = 0;
-        if (args.readerKey) {
+        if (readerKey) {
           const progress = await ctx.db
             .query("articleProgress")
             .withIndex("by_reader_and_blog", (q) => 
-              q.eq("readerKey", args.readerKey!).eq("blogId", blog._id)
+              q.eq("readerKey", readerKey!).eq("blogId", blog._id)
             )
             .unique();
 

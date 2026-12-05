@@ -16,14 +16,13 @@ interface ArticleSeriesPageProps {
 const INITIAL_PAGE_SIZE = 7;
 
 const getSeriesData = cache(async (slug: string, readerKey?: string) => {
-    return await fetchQuery(api.series.getSeriesBySlug, { slug, readerKey });
+    return await fetchQuery(api.series.getSeriesBySlug, { slug });
 });
 
 const getInitialSeriesItemsData = cache(
     async (slug: string, readerKey?: string) => {
         return await fetchQuery(api.series.getPaginatedSeriesItemsBySlug, {
             slug,
-            readerKey,
             paginationOpts: { numItems: INITIAL_PAGE_SIZE, cursor: null },
         });
     }
