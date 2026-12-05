@@ -1,13 +1,13 @@
-import { preloadQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { BlogFeedWrapper } from "./BlogFeedWrapper";
 import { connection } from "next/server";
+import { preloadAuthQuery } from "@/lib/auth-server";
 
 export async function PageBlogPosts() {
 
   await connection();
   
-  const preloadedData = await preloadQuery(
+  const preloadedData = await preloadAuthQuery(
     api.blogs.getPaginatedPostsByType,
     {
       sortOrder: "new",

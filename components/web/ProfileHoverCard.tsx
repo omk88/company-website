@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Cake, ThumbsUp, MessageSquareText, Library, User, ArrowUpRight, Zap, MessageSquare, UsersRound, Crown } from "lucide-react";
+import { Cake, Library, ArrowUpRight, Zap, MessageSquare, UsersRound, Crown } from "lucide-react";
 import { HoverCard, HoverCardTrigger, HoverCardContent } from "../ui/hover-card";
 import { api } from "@/convex/_generated/api";
 import { useQuery } from "convex/react";
@@ -56,7 +56,7 @@ export function formatSmartDate(date: Date | number, profileDate: boolean): stri
   }).format(targetDate);
 }
 
-export function ProfileHoverCard({ displayName, authorUsername, children, align = "start", side = "bottom" }: ProfileHoverCardProps) {
+export function ProfileHoverCard({ displayName, authorUsername, children }: ProfileHoverCardProps) {
 
     const profileData = useQuery(api.profiles.getProfileByUsername, { username: authorUsername });
 

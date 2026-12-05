@@ -1,13 +1,12 @@
 import { cache } from "react";
 import { Metadata } from "next";
-import { fetchQuery } from "convex/nextjs";
 import { api } from "@/convex/_generated/api";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { LeftSidebarArticleSeries } from "../../_components/LeftSidebarArticleSeries";
 import { RightSidebarArticleSeries } from "../../_components/RightSidebarArticleSeries";
 import { SeriesItems } from "../../_components/SeriesItems";
 import { PurchaseSeriesBar } from "../../_components/PurchaseSeriesBar";
-import { getServerAuth } from "@/lib/auth-server";
+import { fetchAuthQuery } from "@/lib/auth-server";
 
 interface ArticleSeriesPageProps {
     params: Promise<{ slug: string; username: string }>;
@@ -15,13 +14,13 @@ interface ArticleSeriesPageProps {
 
 const INITIAL_PAGE_SIZE = 7;
 
-const getSeriesData = cache(async (slug: string, readerKey?: string) => {
-    return await fetchQuery(api.series.getSeriesBySlug, { slug });
+const getSeriesData = cache(async (slug: string) => {
+    return await fetchAuthQuery(api.series.getSeriesBySlug, { slug });
 });
 
 const getInitialSeriesItemsData = cache(
-    async (slug: string, readerKey?: string) => {
-        return await fetchQuery(api.series.getPaginatedSeriesItemsBySlug, {
+    async (slug: string) => {
+        return await fetchAuthQuery(api.series.getPaginatedSeriesItemsBySlug, {
             slug,
             paginationOpts: { numItems: INITIAL_PAGE_SIZE, cursor: null },
         });
@@ -87,12 +86,9 @@ export async function generateMetadata({ params }: ArticleSeriesPageProps): Prom
 export default async function ArticleSeriesPage({ params }: ArticleSeriesPageProps) {
     const { slug, username } = await params;
     
-    const auth = await getServerAuth();
-    const initialReaderKey = auth?.initialProfile?.userId;
-
     const [series, initialSeriesItems] = await Promise.all([
-        getSeriesData(slug, initialReaderKey),
-        getInitialSeriesItemsData(slug, initialReaderKey),
+        getSeriesData(slug),
+        getInitialSeriesItemsData(slug),
     ]);
 
     const baseUrl = process.env.NODE_ENV === "development"
@@ -127,7 +123,6 @@ export default async function ArticleSeriesPage({ params }: ArticleSeriesPagePro
                     <div className="flex-1 min-w-0">
                         <SeriesItems
                             slug={slug}
-                            initialReaderKey={initialReaderKey}
                             preloadedData={initialSeriesItems}
                         />
                     </div>

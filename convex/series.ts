@@ -497,7 +497,9 @@ export const getSeriesBySlug = query({
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    const readerKey = identity?.subject;
+    if (!identity) { throw new Error("User not authenticated"); }
+
+    const readerKey = identity.subject;
 
     const series = await ctx.db
       .query("series")

@@ -7,21 +7,15 @@ import { BlogCard } from "@/components/web/BlogCard";
 import { EmptyState } from "@/components/web/EmptyState";
 import { CompactBlogCardSkeleton } from "@/components/web/LoadingSkeletons/CompactBlogCardSkeleton";
 import { Library } from "lucide-react";
-import { useCurrentUser } from "@/app/ConvexClientProvider";
 
 const PAGE_SIZE = 7;
 
 interface SeriesItemsProps {
   slug: string;
   preloadedData?: any;
-  initialReaderKey?: string;
 }
 
-export function SeriesItems({ slug, preloadedData, initialReaderKey }: SeriesItemsProps) {
-
-  const currentUser = useCurrentUser();
-
-  const readerKey = currentUser === undefined ? initialReaderKey : currentUser?.userId ?? undefined;
+export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
 
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
     api.series.getPaginatedSeriesItemsBySlug,
