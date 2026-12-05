@@ -470,7 +470,7 @@ export function BlogCard({
             className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] w-full bg-transparent overflow-hidden"
           >
             <div 
-              className="h-full bg-black transition-all duration-300"
+              className="h-full bg-zinc-500/70 transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
