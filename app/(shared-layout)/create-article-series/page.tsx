@@ -7,9 +7,9 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { useSeriesStore } from "@/stores/useSeriesStore";
 import { SidebarProvider } from "@/components/ui/sidebar";
-import { LeftSidebarCreateArticleSeries } from "./_components/LeftSidebarCreateArticleSeries";
-import { AddSeriesItems } from "./_components/AddSeriesItems";
-import { RightSidebarCreateArticleSeries } from "./_components/RightSidebarCreateArticleSeries";
+import { LeftSidebarCreateArticleSeries } from "../series/_components/LeftSidebarCreateArticleSeries";
+import { AddSeriesItems } from "../series/_components/AddSeriesItems";
+import { RightSidebarCreateArticleSeries } from "../series/_components/RightSidebarCreateArticleSeries";
 import { Loader2 } from "lucide-react";
 
 function CreateOrEditArticleSeriesContent() {

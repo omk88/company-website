@@ -1,10 +1,14 @@
 import { create } from "zustand";
 import { Doc } from "@/convex/_generated/dataModel";
 
+export type StagedSeriesBlog = Doc<"blogs"> & {
+  maxScrollPercent?: number;
+};
+
 interface SeriesState {
   seriesTitle: string;
   description: string;
-  stagedBlogs: Doc<"blogs">[];
+  stagedBlogs: StagedSeriesBlog[];
   setSeriesTitle: (title: string) => void;
   setDescription: (desc: string) => void;
   setStagedBlogs: (blogs: Doc<"blogs">[]) => void;

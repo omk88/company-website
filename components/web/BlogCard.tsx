@@ -28,7 +28,7 @@ interface BlogCardProps {
   series?: NonNullable<
     FunctionReturnType<typeof api.blogs.getPaginatedPostsByType>["page"][number]["series"]
   > | null;
-  maxScrollPercent: number;
+  maxScrollPercent?: number;
   variant?: "default" | "compact";
   isMobile?: boolean;
 }

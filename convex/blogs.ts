@@ -775,6 +775,7 @@ export const getPaginatedPostsByAuthor = query({
     author: v.string(),
     paginationOpts: paginationOptsValidator,
     isVideo: v.optional(v.boolean()),
+    readerKey: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
     let baseQuery = ctx.db
@@ -797,22 +798,40 @@ export const getPaginatedPostsByAuthor = query({
 
     const paginatedBlogs = await baseQuery.paginate(args.paginationOpts);
 
-    const projectedPage = paginatedBlogs.page.map((blog) => ({
-      _id: blog._id,
-      _creationTime: blog._creationTime,
-      blogTitleId: blog.blogTitleId,
-      imageUrl: blog.imageUrl,
-      displayName: blog.displayName,
-      username: blog.username,
-      title: blog.title,
-      subtitle: blog.subtitle,
-      totalViews: blog.totalViews,
-      likes: blog.likes,
-      commentCount: blog.commentCount,
-      readTime: blog.readTime,
-      tags: blog.tags,
-      isVideo: blog.isVideo,
-    }));
+    const projectedPage = await Promise.all(
+      paginatedBlogs.page.map(async (blog) => {
+        let maxScrollPercent = 0;
+
+        if (args.readerKey) {
+          const progress = await ctx.db
+            .query("articleProgress")
+            .withIndex("by_reader_and_blog", (q) => 
+              q.eq("readerKey", args.readerKey!).eq("blogId", blog._id)
+            )
+            .unique();
+
+          maxScrollPercent = progress?.maxScrollPercent ?? 0;
+        }
+
+        return {
+          _id: blog._id,
+          _creationTime: blog._creationTime,
+          blogTitleId: blog.blogTitleId,
+          imageUrl: blog.imageUrl,
+          displayName: blog.displayName,
+          username: blog.username,
+          title: blog.title,
+          subtitle: blog.subtitle,
+          totalViews: blog.totalViews,
+          likes: blog.likes,
+          commentCount: blog.commentCount,
+          readTime: blog.readTime,
+          tags: blog.tags,
+          isVideo: blog.isVideo,
+          maxScrollPercent,
+        };
+      })
+    );
 
     return {
       ...paginatedBlogs,

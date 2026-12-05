@@ -23,8 +23,8 @@ export function AddSeriesItems() {
     loadMore,
   } = usePaginatedQuery(
     api.blogs.getPaginatedPostsByAuthor,
-    authorId ? { author: authorId } : "skip",
-    { initialNumItems: 6 }
+    authorId ? { author: authorId, readerKey: authorId } : "skip",
+    { initialNumItems: 7 }
   );
 
   const items = useSeriesStore((state) => state.stagedBlogs);
@@ -183,6 +183,7 @@ export function AddSeriesItems() {
               date={draggedBlog._creationTime}
               readTime={draggedBlog.readTime}
               tags={draggedBlog.tags}
+              maxScrollPercent={draggedBlog.maxScrollPercent}
               variant="compact"
             />
           </div>
@@ -244,6 +245,7 @@ export function AddSeriesItems() {
                         date={blog._creationTime}
                         readTime={blog.readTime}
                         tags={blog.tags}
+                        maxScrollPercent={blog.maxScrollPercent}
                         variant="compact"
                       />
                     </div>
