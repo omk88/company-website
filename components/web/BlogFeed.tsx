@@ -1,8 +1,8 @@
 "use client";
 
 import { api } from "@/convex/_generated/api";
-import { usePaginatedQuery } from "convex/react";
-import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useConvexAuth, usePaginatedQuery } from "convex/react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { BlogCard } from "./BlogCard";
 import SeriesCard from "@/app/(shared-layout)/[username]/_components/SeriesCard";
 import VideoPlayer from "@/components/web/VideoPlayer";
@@ -68,6 +68,9 @@ function StandardBlogFeed({
     getServerSnapshot
   );
 
+  const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
+  const knownProgressRef = useRef(new Map<string, number>());
+
   const trimmedSearch = searchTerm.trim();
 
   const { results, status, loadMore } = usePaginatedQuery(
@@ -97,14 +100,58 @@ function StandardBlogFeed({
     ? preloadedData
     : preloadedData?.page ?? [];
 
+  const preloadedProgressById = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const item of preloadedItems) {
+      if ((item.maxScrollPercent ?? 0) > 0) {
+        map.set(item._id, item.maxScrollPercent ?? 0);
+      }
+    }
+    return map;
+  }, [preloadedItems]);
+
+  for (const [id, percent] of preloadedProgressById.entries()) {
+    if (!knownProgressRef.current.has(id)) {
+      knownProgressRef.current.set(id, percent);
+    }
+  }
+
   const isSettled = status === "CanLoadMore" || status === "Exhausted";
 
-  const displayResults: BlogPost[] =
+  const rawDisplayResults: BlogPost[] =
     results.length > 0
       ? results
       : canUsePreloadedData && !isSettled
       ? preloadedItems
       : results;
+
+  const displayResults: BlogPost[] = rawDisplayResults.map((blog) => {
+    const incoming = blog.maxScrollPercent ?? 0;
+
+    if (!isAuthLoading && !isAuthenticated) {
+      knownProgressRef.current.delete(blog._id);
+      return incoming === 0 ? blog : { ...blog, maxScrollPercent: 0 };
+    }
+
+    if (incoming > 0) {
+      knownProgressRef.current.set(blog._id, incoming);
+      return blog;
+    }
+
+    const fallbackProgress = 
+      knownProgressRef.current.get(blog._id) ??
+      preloadedProgressById.get(blog._id) ??
+      0;
+
+    if (isAuthLoading && fallbackProgress > 0) {
+      return {
+        ...blog,
+        maxScrollPercent: fallbackProgress,
+      };
+    }
+
+    return blog;
+  });
 
   const isLoadingInitial = !isSettled && displayResults.length === 0;
   const isActuallyEmpty = isSettled && displayResults.length === 0;
