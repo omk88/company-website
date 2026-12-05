@@ -25,7 +25,7 @@ export function SeriesItems({ slug, preloadedData, initialReaderKey }: SeriesIte
 
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
     api.series.getPaginatedSeriesItemsBySlug,
-    slug ? { slug, readerKey } : "skip",
+    slug ? { slug } : "skip",
     { initialNumItems: PAGE_SIZE }
   );
 
