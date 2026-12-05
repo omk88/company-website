@@ -2,7 +2,6 @@
 
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
 import { useSeriesStore } from "@/stores/useSeriesStore";
 import { useQuery } from "convex/react";
 import { Loader2 } from "lucide-react";
@@ -12,20 +11,20 @@ import { AddSeriesItems } from "./AddSeriesItems";
 import { RightSidebarCreateArticleSeries } from "./RightSidebarCreateArticleSeries";
 
 interface ArticleSeriesEditorProps {
-    seriesId?: Id<"series">;
+    slug?: string;
     initialSeries?: any;
 }
 
 export function ArticleSeriesEditor({
-    seriesId,
+    slug,
     initialSeries,
 }: ArticleSeriesEditorProps) {
-    const isEditing = Boolean(seriesId);
+    const isEditing = Boolean(slug);
     const { hydrateSeries, resetSeries } = useSeriesStore();
 
     const liveSeries = useQuery(
-        api.series.getSeriesById,
-        seriesId ? { seriesId } : "skip"
+        api.series.getSeriesBySlug,
+        slug ? { slug } : "skip"
     );
 
     const existingSeries = liveSeries ?? initialSeries;
@@ -65,7 +64,7 @@ export function ArticleSeriesEditor({
                 >
                     <LeftSidebarCreateArticleSeries
                         isEditing={isEditing}
-                        seriesId={seriesId}
+                        currentSlug={slug}
                         existingData={existingSeries}
                     />
                 </aside>

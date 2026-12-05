@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Id } from "@/convex/_generated/dataModel";
 import {
   Sidebar,
   SidebarContent,
@@ -25,7 +24,6 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Clock, ImagePlus, Loader2, X } from "lucide-react";
 import Image from "next/image";
-import { Badge } from "@/components/ui/badge";
 import { useCurrentUser } from "@/app/ConvexClientProvider";
 import { ProfileHoverCard } from "@/components/web/ProfileHoverCard";
 import { useRouter } from "next/navigation";
@@ -33,8 +31,8 @@ import { useSeriesStore } from "@/stores/useSeriesStore";
 
 interface LeftSidebarProps {
   isEditing?: boolean;
-  seriesId?: Id<"series">;
   existingData?: any;
+  currentSlug?: string;
 }
 
 const CURRENCIES = [
@@ -47,11 +45,14 @@ const CURRENCIES = [
 
 export function LeftSidebarCreateArticleSeries({
   isEditing,
-  seriesId,
   existingData,
+  currentSlug,
 }: LeftSidebarProps) {
   const router = useRouter();
   const currentUser = useCurrentUser();
+
+  const username = currentUser?.username;
+
   const authorName =
     currentUser?.profile?.displayName ||
     currentUser?.profile?.username ||
@@ -314,11 +315,14 @@ export function LeftSidebarCreateArticleSeries({
 
       const finalPrice = !isCourse ? 0 : isFreeCourse ? 0 : numericPrice;
 
-      if (isEditing && seriesId) {
-        await updateSeriesWithItems({
-          seriesId,
+      if (isEditing) {
+        if (!currentSlug) {
+          throw new Error("Missing series slug for editing.");
+        }
+
+        const updatedSlug = await updateSeriesWithItems({
+          slug: currentSlug,
           title: seriesTitle.trim(),
-          slug,
           description: description.trim(),
           coverImage: coverImageStorageId,
           coverImagePng: coverImagePngStorageId,
@@ -327,11 +331,10 @@ export function LeftSidebarCreateArticleSeries({
           price: finalPrice,
           currency,
         });
-        router.push(`${currentUser?.username}/series/${slug}`);
+        router.push(`/${username}/series/${updatedSlug}`);
       } else {
         const newSlug = await createSeriesWithItems({
           title: seriesTitle.trim(),
-          slug,
           description: description.trim(),
           coverImage: coverImageStorageId || "",
           coverImagePng: coverImagePngStorageId,
@@ -340,13 +343,13 @@ export function LeftSidebarCreateArticleSeries({
           price: finalPrice,
           currency,
         });
-        router.push(`${currentUser?.username}/series/${newSlug}`);
+        router.push(`/${username}/series/${newSlug}`);
       }
     } catch (err: any) {
       setError(err.message || "Failed to save series.");
     } finally {
       setIsSubmitting(false);
-    }
+    } 
   };
 
   const [currentDate, setCurrentDate] = useState<string>("");

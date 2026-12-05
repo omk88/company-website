@@ -30,9 +30,8 @@ export const getSeriesById = query({
 
 export const updateSeriesWithItems = mutation({
   args: {
-    seriesId: v.id("series"),
-    title: v.string(),
     slug: v.string(),
+    title: v.string(),
     description: v.optional(v.string()),
     coverImage: v.optional(v.string()),
     coverImagePng: v.optional(v.string()),
@@ -47,14 +46,48 @@ export const updateSeriesWithItems = mutation({
       throw new Error("Unauthenticated: You must be logged in.");
     }
 
-    const series = await ctx.db.get(args.seriesId);
-    if (!series || series.authorId !== identity.subject) {
+    const series = await ctx.db
+      .query("series")
+      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
+      .unique();
+
+    if (!series) {
+      throw new Error("Series not found.");
+    }
+
+    if (series.authorId !== identity.subject) {
       throw new Error("Unauthorized: You do not own this series.");
     }
 
-    await ctx.db.patch(args.seriesId, {
+    const baseSlug = 
+      args.title
+        .toLowerCase()
+        .trim()
+        .replace(/[^\w\s-]/g, "")
+        .replace(/[\s_-]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "series";
+
+    let slug = baseSlug;
+    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+    while (true) {
+      const existing = await ctx.db
+        .query("series")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .first();
+
+      if (!existing || existing._id === series._id) break;
+
+      let suffix = "";
+      for (let i = 0; i < 6; i++) {
+        suffix += chars[Math.floor(Math.random() * chars.length)];
+      }
+      slug = `${baseSlug}-${suffix}`;
+    }
+
+    await ctx.db.patch(series._id, {
       title: args.title,
-      slug: args.slug,
+      slug,
       description: args.description,
       coverImage: args.coverImage,
       coverImagePng: args.coverImagePng,
@@ -65,7 +98,7 @@ export const updateSeriesWithItems = mutation({
 
     const existingItems = await ctx.db
       .query("seriesItems")
-      .withIndex("by_series_and_order", (q) => q.eq("seriesId", args.seriesId))
+      .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
       .collect();
 
     for (const item of existingItems) {
@@ -74,13 +107,13 @@ export const updateSeriesWithItems = mutation({
 
     for (let i = 0; i < args.articleIds.length; i++) {
       await ctx.db.insert("seriesItems", {
-        seriesId: args.seriesId,
+        seriesId: series._id,
         articleId: args.articleIds[i],
         order: i,
       });
     }
 
-    return args.slug;
+    return slug;
   },
 });
 
@@ -252,7 +285,6 @@ export const getPaginatedSeries = query({
 export const createSeriesWithItems = mutation({
   args: {
     title: v.string(),
-    slug: v.string(),
     description: v.string(),
     coverImage: v.string(),
     coverImagePng: v.optional(v.string()),
@@ -267,9 +299,35 @@ export const createSeriesWithItems = mutation({
 
     const userId = identity.subject;
 
+    const baseSlug = 
+      args.title
+        .toLowerCase()
+        .trim()
+        .replace(/[^w\s-]/g, "")
+        .replace(/[\s_-]+/g, "-")
+        .replace(/^-+|-+$/g, "") || "series";
+
+    let slug = baseSlug;
+    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+    while (true) {
+      const existing = await ctx.db
+        .query("series")
+        .withIndex("by_slug", (q) => q.eq("slug", slug))
+        .first();
+
+      if (!existing) break;
+
+      let suffix = "";
+      for (let i = 0; i < 6; i++) {
+        suffix += chars[Math.floor(Math.random() * chars.length)];
+      }
+      slug = `${baseSlug}-${suffix}`;
+    }
+
     const seriesId = await ctx.db.insert("series", {
       title: args.title,
-      slug: args.slug,
+      slug,
       description: args.description,
       coverImage: args.coverImage,
       coverImagePng: args.coverImagePng,
@@ -287,7 +345,7 @@ export const createSeriesWithItems = mutation({
       });
     }
 
-    return args.slug;
+    return slug;
   },
 });
 
