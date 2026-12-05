@@ -30,22 +30,25 @@ export function ArticleSeriesEditor({
     const existingSeries = liveSeries ?? initialSeries;
 
     useEffect(() => {
-        if (isEditing) {
-            if (existingSeries) {
-                hydrateSeries({
-                    title: existingSeries.title,
-                    description: existingSeries.description,
-                    blogs: existingSeries.articles as any,
-                });
-            }
-        } else {
+        if (!isEditing) {
             resetSeries();
+            return;
         }
 
+        if (existingSeries) {
+            hydrateSeries({
+                title: existingSeries.title,
+                description: existingSeries.description,
+                blogs: existingSeries.blogs ?? existingSeries.item ?? [],
+            });
+        }
+    }, [isEditing, existingSeries, hydrateSeries, resetSeries]);
+
+    useEffect(() => {
         return () => {
             resetSeries();
         };
-    }, [isEditing, existingSeries, hydrateSeries, resetSeries]);
+    }, [resetSeries]);
 
     if (isEditing && !existingSeries) {
         return (
