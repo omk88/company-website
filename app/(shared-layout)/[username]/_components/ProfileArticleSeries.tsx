@@ -15,12 +15,20 @@ import { getMobileSnapshot, getServerSnapshot, subscribeToMobileBreakpoint } fro
 
 type ProfileData = FunctionReturnType<typeof api.profiles.getProfileByUsername>;
 
+interface Access {
+  isAuthor: boolean;
+  hasPurchased: boolean;
+  hasAccess: boolean;
+  purchaseStatus: "pending" | "completed" | null;
+}
+
 type EnrichedSeries = Doc<"series"> & {
   imageUrl?: string | null;
   articleCount?: number;
   firstArticleId?: string | null;
   username: string;
   displayName?: string | null;
+  access: Access;
 };
 
 interface ProfileArticleSeriesProps {
