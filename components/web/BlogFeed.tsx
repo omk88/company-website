@@ -230,12 +230,27 @@ function StandardBlogFeed({
   );
 }
 
+interface CourseProgress {
+  averageScrollPercent: number;
+  completionPercent: number;
+  completedArticles: number;
+  totalArticles: number;
+}
+
 type EnrichedSeries = Doc<"series"> & {
   imageUrl?: string | null;
   articleCount?: number;
   firstArticleId?: string | null;
   username: string;
   displayName?: string | null;
+  courseProgress?: CourseProgress;
+};
+
+const EMPTY_PROGRESS: CourseProgress = {
+  averageScrollPercent: 0,
+  completionPercent: 0,
+  completedArticles: 0,
+  totalArticles: 0,
 };
 
 function CoursesFeed({
@@ -252,6 +267,9 @@ function CoursesFeed({
     getServerSnapshot
   );
 
+  const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
+  const knownProgressRef = useRef(new Map<string, CourseProgress>());
+
   const trimmedSearch = searchTerm.trim();
 
   const { results, status, loadMore } = usePaginatedQuery(
@@ -267,18 +285,89 @@ function CoursesFeed({
     Boolean(preloadedData) &&
     !hasActiveFilters;
 
-  const preloadedItems: EnrichedSeries[] = Array.isArray(preloadedData)
-    ? preloadedData
-    : preloadedData?.page ?? [];
+  const preloadedItems: EnrichedSeries[] = useMemo(
+    () =>
+      Array.isArray(preloadedData)
+        ? preloadedData
+        : preloadedData?.page ?? [],
+    [preloadedData]
+  );
+
+  const preloadedProgressById = useMemo(() => {
+    const map = new Map<string, CourseProgress>();
+    for (const item of preloadedItems) {
+      const progress = item.courseProgress;
+      if (
+        progress &&
+        (progress.completionPercent > 0 ||
+          progress.averageScrollPercent > 0 ||
+          progress.completedArticles > 0) 
+        ) {
+          map.set(item._id, progress);
+        }
+      }
+    return map;
+  }, [preloadedItems]);
+
+  for (const [id, progress] of preloadedProgressById.entries()) {
+    if (!knownProgressRef.current.has(id)) {
+      knownProgressRef.current.set(id, progress);
+    }
+  }
 
   const isSettled = status === "CanLoadMore" || status === "Exhausted";
 
-  const displayResults: EnrichedSeries[] =
+  const rawDisplayResults: EnrichedSeries[] =
     results.length > 0
       ? (results as EnrichedSeries[])
       : canUsePreloadedData && !isSettled
       ? preloadedItems
       : (results as EnrichedSeries[]);
+
+  const displayResults: EnrichedSeries[] = rawDisplayResults.map((series) => {
+    const incoming = series.courseProgress;
+    const hasPositiveIncoming = Boolean(
+      incoming && 
+        (incoming.completionPercent > 0 ||
+          incoming.averageScrollPercent > 0 ||
+          incoming.completedArticles > 0)
+    );
+
+    if (!isAuthLoading && !isAuthenticated) {
+      knownProgressRef.current.delete(series._id);
+      return {
+        ...series,
+        courseProgress: {
+          ...EMPTY_PROGRESS,
+          totalArticles: incoming?.totalArticles ?? series.articleCount ?? 0,
+        },
+      };
+    }
+
+    if (hasPositiveIncoming && incoming) {
+      knownProgressRef.current.set(series._id, incoming);
+      return series;
+    }
+
+    const fallbackProgress = 
+      knownProgressRef.current.get(series._id) ??
+      preloadedProgressById.get(series._id);
+ 
+    if (isAuthLoading && fallbackProgress) {
+      return {
+        ...series,
+        courseProgress: fallbackProgress,
+      };
+    }
+
+    return {
+      ...series,
+      courseProgress: incoming ?? {
+        ...EMPTY_PROGRESS,
+        totalArticles: series.articleCount ?? 0,
+      },
+    };
+  });
 
   const isLoadingInitial = !isSettled && displayResults.length === 0;
   const isActuallyEmpty = isSettled && displayResults.length === 0;

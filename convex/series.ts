@@ -210,6 +210,9 @@ export const getPaginatedSeries = query({
     paginationOpts: paginationOptsValidator,
   },
   handler: async (ctx, args) => {
+    const identity = await ctx.auth.getUserIdentity();
+    const readerKey = identity?.subject;
+
     const paginatedSeries = await ctx.db
       .query("series")
       .order("desc")
@@ -234,32 +237,74 @@ export const getPaginatedSeries = query({
         let firstArticleId: string | null = null;
         let totalReadTime = 0;
 
+        let completedArticles = 0;
+        let totalScrollSum = 0;
+        let validArticlesCount = 0;
+
         if (articleCount > 0) {
           seriesItems.sort((a, b) => a.order - b.order);
 
-          const blogs = await Promise.all(
-            seriesItems.map((item) => ctx.db.get(item.articleId))
-          );
+          const blogsWithProgress = await Promise.all(
+            seriesItems.map(async (item, index) => {
+              const blog = await ctx.db.get(item.articleId);
+              if (!blog) return null;
 
-          for (let i = 0; i < blogs.length; i++) {
-            const blog = blogs[i];
-            if (blog) {
               if (typeof blog.readTime === "number") {
                 totalReadTime += blog.readTime;
               }
 
-              if (i === 0) {
+              if (index === 0) {
                 firstArticleId = blog.blogTitleId || null;
                 if (!storageIdToFetch) {
                   storageIdToFetch = blog.storageId;
                 }
               }
-            }
-          }
+
+              let maxScrollPercent = 0;
+              let completed = false;
+
+              if (readerKey) {
+                const progress = await ctx.db
+                  .query("articleProgress")
+                  .withIndex("by_reader_and_blog", (q) =>
+                    q.eq("readerKey", readerKey).eq("blogId", blog._id)
+                  )
+                  .unique();
+
+                maxScrollPercent = progress?.maxScrollPercent ?? 0;
+                completed = progress?.completed ?? false;
+              }
+
+              return {
+                completed,
+                maxScrollPercent,
+              };
+            })
+          );
+
+          const validBlogs = blogsWithProgress.filter(
+            (b): b is NonNullable<typeof b> => b !== null
+          );
+
+          validArticlesCount = validBlogs.length;
+          completedArticles = validBlogs.filter((b) => b.completed).length;
+          totalScrollSum = validBlogs.reduce(
+            (acc, b) => acc + b.maxScrollPercent,
+            0
+          );
         }
 
-        const imageUrl = storageIdToFetch 
-          ? await ctx.storage.getUrl(storageIdToFetch) 
+        const averageScrollPercent =
+          validArticlesCount > 0
+            ? Math.round(totalScrollSum / validArticlesCount)
+            : 0;
+        const completionPercent =
+          validArticlesCount > 0
+            ? Math.round((completedArticles / validArticlesCount) * 100)
+            : 0;
+
+        const imageUrl = storageIdToFetch
+          ? await ctx.storage.getUrl(storageIdToFetch)
           : null;
 
         return {
@@ -268,9 +313,15 @@ export const getPaginatedSeries = query({
           articleCount,
           totalArticleCount: articleCount,
           firstArticleId,
-          totalReadTime, 
+          totalReadTime,
           username: authorProfile?.username ?? null,
           displayName: authorProfile?.displayName ?? null,
+          courseProgress: {
+            averageScrollPercent,
+            completionPercent,
+            completedArticles,
+            totalArticles: validArticlesCount,
+          },
         };
       })
     );

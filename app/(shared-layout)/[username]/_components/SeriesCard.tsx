@@ -4,14 +4,20 @@ import { formatSmartDate, ProfileHoverCard } from "@/components/web/ProfileHover
 import { Doc } from "@/convex/_generated/dataModel";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { BookOpenText, Eye, Library, MessageSquare, ThumbsUp } from "lucide-react";
+import { BookOpenText, Library } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { getCurrencySymbol } from "./LeftSidebarArticleSeries";
 import { Separator } from "@/components/ui/separator";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+interface CourseProgress {
+  averageScrollPercent: number;
+  completionPercent: number;
+  completedArticles: number;
+  totalArticles: number;
+}
 
 type Series = Doc<"series"> & {
   imageUrl?: string | null;
@@ -19,6 +25,7 @@ type Series = Doc<"series"> & {
   firstArticleId?: string | null;
   username: string;
   displayName?: string | null;
+  courseProgress?: CourseProgress;
 };
 
 interface ProfileArticleSeriesProps {
@@ -32,6 +39,11 @@ export default function SeriesCard({ series, isCompact = false, isMobile }: Prof
   const pathname = usePathname();
   const router = useRouter();
   const [isButtonHovered, setIsButtonHovered] = useState(false);
+
+  const progress = Math.min(
+    100,
+    Math.max(0, series.courseProgress?.averageScrollPercent ?? 0)
+  );
 
   const imageUrl = series.imageUrl;
   const articleCount = series.articleCount || 0;
@@ -214,7 +226,7 @@ export default function SeriesCard({ series, isCompact = false, isMobile }: Prof
         )}
       </Link>
 
-      <div className="flex flex-col flex-1 justify-start p-4 min-w-0">
+      <div className="relative overflow-hidden flex flex-col flex-1 justify-start p-4 min-w-0">
         <div className="min-w-0">
           <div className="font-roboto flex items-center justify-between text-xs uppercase tracking-wider text-zinc-600 dark:text-zinc-400">
             <div className="flex items-center gap-1">
@@ -267,6 +279,18 @@ export default function SeriesCard({ series, isCompact = false, isMobile }: Prof
             </div>
           </div>
         </div>
+
+        {progress > 0 && (
+          <div
+            aria-hidden="true"
+            className="absolute bottom-0 left-0 right-0 h-[3px] bg-zinc-200/80 dark:bg-zinc-800"
+          >
+            <div
+              className="h-full bg-zinc-600 dark:bg-zinc-300 transition-[width] duration-200"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );
