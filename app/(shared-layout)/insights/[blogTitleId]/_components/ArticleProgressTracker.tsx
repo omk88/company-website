@@ -19,7 +19,6 @@ export function ArticleProgressTracker({
     estimatedReadSeconds,
     children,
 }: ArticleProgressTrackerProps) {
-
     const user = useCurrentUser();
     const readerKey = user?.userId || "anon";
 
@@ -35,14 +34,14 @@ export function ArticleProgressTracker({
     const flush = useRef(async () => {
         const delta = pendingSecondsRef.current;
         const currentMax = maxScrollRef.current;
-        const shouldSend = 
+        const shouldSend =
             delta >= 5 || currentMax - lastSentMaxRef.current >= 10 || currentMax === 100;
 
         if (!shouldSend) return;
 
         pendingSecondsRef.current = 0;
         lastSentMaxRef.current = currentMax;
-        
+
         await recordProgress({
             readerKey,
             userId,
@@ -57,7 +56,8 @@ export function ArticleProgressTracker({
         flush.current = async () => {
             const delta = pendingSecondsRef.current;
             const currentMax = maxScrollRef.current;
-            const shouldSend = delta >= 5 || currentMax - lastSentMaxRef.current >= 10 || currentMax === 100;
+            const shouldSend =
+                delta >= 5 || currentMax - lastSentMaxRef.current >= 10 || currentMax === 100;
 
             if (!shouldSend) return;
 
@@ -76,6 +76,12 @@ export function ArticleProgressTracker({
     }, [blogId, estimatedReadSeconds, readerKey, recordProgress, userId]);
 
     useEffect(() => {
+        maxScrollRef.current = 0;
+        currentScrollRef.current = 0;
+        lastSentMaxRef.current = 0;
+        pendingSecondsRef.current = 0;
+        lastActivityRef.current = Date.now();
+
         const computeScroll = () => {
             const el = articleRef.current;
             if (!el) return;
@@ -129,16 +135,16 @@ export function ArticleProgressTracker({
         document.addEventListener("visibilitychange", handleVisibilityChange);
 
         return () => {
-            window.addEventListener("scroll", computeScroll);
-            window.addEventListener("resize", computeScroll);
-            window.addEventListener("pointerdown", markActive);
-            window.addEventListener("keydown", markActive);
+            window.removeEventListener("scroll", computeScroll);
+            window.removeEventListener("resize", computeScroll);
+            window.removeEventListener("pointerdown", markActive);
+            window.removeEventListener("keydown", markActive);
             window.clearInterval(tickInterval);
             window.clearInterval(syncInterval);
             document.removeEventListener("visibilitychange", handleVisibilityChange);
             void flush.current();
         };
-    }, []);
+    }, [blogId]);
 
     return <div ref={articleRef}>{children}</div>;
 }

@@ -34,9 +34,10 @@ import { getCurrencySymbol } from "@/app/(shared-layout)/[username]/_components/
 import PurchaseCourseButton from "./PurchaseCourseButton";
 import { BlogCTA } from "@/components/web/BlogCTA";
 import { CommentSection } from "@/components/web/CommentSection";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { CAROUSEL_TOKEN_REGEX, extractCarouselMarkdown } from "@/components/web/BlogPostForm";
 import { SeriesBottomNav } from "./SeriesBottomNav";
+import { consumeResumeScroll } from "@/lib/resumeScroll";
 
 const lowlight = createLowlight();
 lowlight.register("javascript", js);
@@ -161,6 +162,7 @@ type SeriesWithDetails = Doc<"series"> & {
 
 interface RestrictedContentProps {
   blogId: Id<"blogs">;
+  blogTitleId: string;
   title: string;
   isVideo?: boolean;
   videoUrl?: string;
@@ -175,6 +177,7 @@ interface RestrictedContentProps {
 
 export function RestrictedContent({
   blogId,
+  blogTitleId,
   title,
   isVideo,
   videoUrl,
@@ -189,6 +192,10 @@ export function RestrictedContent({
   const router = useRouter();
   const accessState = useQuery(api.blogs.getBlogAccessState, { blogId });
   const series = useQuery(api.series.getSeriesForBlog, { blogId });
+
+  const articleBodyRef = useRef<HTMLDivElement | null>(null);
+  const consumedKeyRef = useRef<string | null>(null);
+  const targetPercentRef = useRef<number | null>(null);
 
   const userCanAccessBlog = accessState?.userCanAccessBlog ?? Boolean(content);
   const articleCount =
@@ -228,6 +235,127 @@ export function RestrictedContent({
       youtubeIds: extractedIds,
     };
   }, [content]);
+
+  useEffect(() => {
+    if (!userCanAccessBlog || !content || !blogTitleId) return;
+
+    if (consumedKeyRef.current !== blogTitleId) {
+      consumedKeyRef.current = blogTitleId;
+      targetPercentRef.current = consumeResumeScroll(blogTitleId);
+    }
+
+    const el = articleBodyRef.current;
+    if (!el || !targetPercentRef.current || targetPercentRef.current <= 0) {
+      return;
+    }
+
+    let settleTimer: number | undefined;
+    let stopTimer: number | undefined;
+    let rafId: number | undefined;
+    let cancelled = false;
+    let hasDoneInitialScroll = false;
+    let lastTargetY: number | null = null;
+
+    const getTargetY = () => {
+      const currentEl = articleBodyRef.current;
+      if (!currentEl || !targetPercentRef.current) return null;
+
+      const rect = currentEl.getBoundingClientRect();
+      const totalTravel = rect.height - window.innerHeight;
+      const articleTop = rect.top + window.scrollY;
+      const targetScrolled =
+        totalTravel > 0 ? (targetPercentRef.current / 100) * totalTravel : 0;
+
+      return Math.max(0, Math.round(articleTop + targetScrolled));
+    };
+
+    const scrollToTarget = (forceInstant = false) => {
+      if (cancelled || !targetPercentRef.current) return;
+
+      const targetY = getTargetY();
+      if (targetY === null) return;
+
+      if (lastTargetY !== null && Math.abs(targetY - lastTargetY) < 25) {
+        return;
+      }
+
+      const useSmooth = !forceInstant && !hasDoneInitialScroll;
+      hasDoneInitialScroll = true;
+      lastTargetY = targetY;
+
+      window.scrollTo({
+        top: targetY,
+        behavior: useSmooth ? "smooth" : "instant",
+      });
+    };
+
+    const scheduleAdjust = () => {
+      if (cancelled || !targetPercentRef.current) return;
+      window.clearTimeout(settleTimer);
+      settleTimer = window.setTimeout(() => {
+        scrollToTarget(true);
+      }, 200);
+    };
+
+    const cancelOnUserScroll = (e: Event) => {
+      if (e.type === "keydown") {
+        const key = (e as KeyboardEvent).key;
+        const scrollKeys = [
+          "ArrowDown",
+          "ArrowUp",
+          "PageDown",
+          "PageUp",
+          "Home",
+          "End",
+          " ",
+        ];
+        if (!scrollKeys.includes(key)) return;
+      }
+
+      cancelled = true;
+      targetPercentRef.current = null;
+      lastTargetY = null;
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(stopTimer);
+      if (rafId !== undefined) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+
+    rafId = window.requestAnimationFrame(() => {
+      scrollToTarget(false);
+    });
+
+    const resizeObserver = new ResizeObserver(scheduleAdjust);
+    resizeObserver.observe(el);
+    el.addEventListener("load", scheduleAdjust, true);
+
+    window.addEventListener("wheel", cancelOnUserScroll, { passive: true });
+    window.addEventListener("touchstart", cancelOnUserScroll, { passive: true });
+    window.addEventListener("pointerdown", cancelOnUserScroll, { passive: true });
+    window.addEventListener("keydown", cancelOnUserScroll);
+
+    stopTimer = window.setTimeout(() => {
+      targetPercentRef.current = null;
+      lastTargetY = null;
+      window.clearTimeout(settleTimer);
+    }, 2500);
+
+    return () => {
+      cancelled = true;
+      resizeObserver.disconnect();
+      el.removeEventListener("load", scheduleAdjust, true);
+      window.removeEventListener("wheel", cancelOnUserScroll);
+      window.removeEventListener("touchstart", cancelOnUserScroll);
+      window.removeEventListener("pointerdown", cancelOnUserScroll);
+      window.removeEventListener("keydown", cancelOnUserScroll);
+      window.clearTimeout(settleTimer);
+      window.clearTimeout(stopTimer);
+      if (rafId !== undefined) {
+        window.cancelAnimationFrame(rafId);
+      }
+    };
+  }, [userCanAccessBlog, content, blogTitleId]);
 
   if (!userCanAccessBlog) {
     return (
@@ -322,7 +450,7 @@ export function RestrictedContent({
   }
 
   return (
-    <>
+    <div ref={articleBodyRef}>
       {audioUrl && (
         <div className="mb-4">
           <AudioPlayer audioUrl={audioUrl} title={title} chapters={chapters} />
@@ -410,6 +538,6 @@ export function RestrictedContent({
           </section>
         </section>
       )}
-    </>
+    </div>
   );
 }

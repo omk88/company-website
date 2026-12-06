@@ -112,6 +112,7 @@ export function BlogContent({
             primarySeriesCount={resolvedSeriesCount}
             seriesCoverImageUrl={resolvedCoverImageUrl}
             preloadedComments={preloadedComments}
+            blogTitleId={blog.blogTitleId}
           />
         </div>
       </header>

@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/web/EmptyState";
 import { CompactBlogCardSkeleton } from "@/components/web/LoadingSkeletons/CompactBlogCardSkeleton";
 import { Library } from "lucide-react";
 import Link from "next/link";
+import { setResumeScroll } from "@/lib/resumeScroll";
 
 const PAGE_SIZE = 7;
 
@@ -157,7 +158,15 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
 
                       {canResume && (
                         <Link
-                          href={`/insights/${blog.blogTitleId}?scrollTo=${scrollPercent}`}
+                          href={`/insights/${blog.blogTitleId}`}
+                          onClick={() => {
+                            setResumeScroll(blog.blogTitleId, scrollPercent);
+                            console.log(
+                              "[resumeScroll:set]",
+                              `resume-scroll:${blog.blogTitleId}`,
+                              window.sessionStorage.getItem(`resume-scroll:${blog.blogTitleId}`)
+                            );
+                          }}
                           className="font-semibold tracking-wider text-muted-foreground inline-flex items-center gap-1 text-xs font-medium hover:text-blue-600"
                         >
                           <span>Resume ({scrollPercent}%)</span>
