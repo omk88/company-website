@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 
 const WORD = "TaQtiQ";
@@ -12,10 +12,27 @@ export function LogoAnimated() {
   const [mounted, setMounted] = useState(false);
   const [hasEntered, setHasEntered] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [isRecoiling, setIsRecoiling] = useState(false);
+  const recoilTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setMounted(true);
+    return () => {
+      if (recoilTimeoutRef.current) {
+        clearTimeout(recoilTimeoutRef.current);
+      }
+    };
   }, []);
+
+  const triggerRecoil = () => {
+    setIsRecoiling(true);
+    if (recoilTimeoutRef.current) {
+      clearTimeout(recoilTimeoutRef.current);
+    }
+    recoilTimeoutRef.current = setTimeout(() => {
+      setIsRecoiling(false);
+    }, 140);
+  };
 
   const letters = WORD.split("");
   const total = letters.length;
@@ -24,6 +41,7 @@ export function LogoAnimated() {
     <h1
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
+      onPointerDown={triggerRecoil}
       aria-label={WORD}
       className="font-poppins text-2xl md:text-xl font-bold tracking-tight text-foreground inline-flex items-center cursor-pointer select-none"
     >
@@ -53,6 +71,14 @@ export function LogoAnimated() {
           rotate: index % 2 === 0 ? 3 : -3,
         };
 
+        const recoilState = {
+          x: -2,
+          y: 2,
+          scale: 0.92,
+          opacity: 1,
+          rotate: index % 2 === 0 ? -4 : 4,
+        };
+
         const swirlKeyframes = {
           x: [startX, midX, 0],
           y: [startY, midY, 0],
@@ -65,9 +91,11 @@ export function LogoAnimated() {
           ? settledState
           : !hasEntered
             ? swirlKeyframes
-            : isHovered
-              ? hoverState
-              : settledState;
+            : isRecoiling
+              ? recoilState
+              : isHovered
+                ? hoverState
+                : settledState;
 
         return (
           <motion.span
@@ -87,12 +115,19 @@ export function LogoAnimated() {
                     times: [0, 0.55, 1],
                     ease: [0.22, 1, 0.36, 1],
                   }
-                : {
-                    type: "spring",
-                    stiffness: 380,
-                    damping: 22,
-                    delay: index * 0.025,
-                  }
+                : isRecoiling
+                  ? {
+                      type: "spring",
+                      stiffness: 650,
+                      damping: 20,
+                      delay: index * 0.015,
+                    }
+                  : {
+                      type: "spring",
+                      stiffness: 380,
+                      damping: 22,
+                      delay: index * 0.025,
+                    }
             }
             className="inline-block"
           >
