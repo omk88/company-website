@@ -138,15 +138,83 @@ export function extractCarouselMarkdown(markdown: string) {
   return { markdownWithTokens, carouselBlocks };
 }
 
+const YOUTUBE_TOKEN_REGEX = /^@@YOUTUBE_BLOCK_(\d+)@@$/;
+const STANDALONE_YT_LINE_REGEX =
+  /^\s*<?(https?:\/\/(?:www\.)?(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)[\w-]{11}(?:[&?][^\s>]*)?)>?\s*$/gm;
+
+export function extractYouTubeVideoId(url: string): string | null {
+  try {
+    const parsed = new URL(url.trim());
+    const host = parsed.hostname.replace(/^www\./, "");
+
+    if (host === "youtu.be") {
+      const id = parsed.pathname.split("/").filter(Boolean)[0];
+      return id && /^[\w-]{11}$/.test(id) ? id : null;
+    }
+
+    if (host === "youtube.com" || host === "m.youtube.com") {
+      if (parsed.pathname === "/watch") {
+        const id = parsed.searchParams.get("v");
+        return id && /^[\w-]{11}$/.test(id) ? id : null;
+      }
+      const parts = parsed.pathname.split("/").filter(Boolean);
+      if (parts[0] === "embed" || parts[0] === "shorts") {
+        return parts[1] && /^[\w-]{11}$/.test(parts[1]) ? parts[1] : null;
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+function YouTubeEmbed({ videoId }: { videoId: string }) {
+  return (
+    <div className="my-6 aspect-video w-full overflow-hidden rounded-xl border border-neutral-800 bg-neutral-950">
+      <iframe
+        src={`https://www.youtube-nocookie.com/embed/${videoId}`}
+        title="YouTube video player"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        referrerPolicy="strict-origin-when-cross-origin"
+        allowFullScreen
+        className="h-full w-full border-0"
+      />
+    </div>
+  );
+}
+
+export function extractYouTubeMarkdown(markdown: string) {
+  const youtubeIds: string[] = [];
+
+  const updated = markdown.replace(STANDALONE_YT_LINE_REGEX, (fullMatch, url) => {
+    const videoId = extractYouTubeVideoId(url);
+    if (!videoId) return fullMatch;
+
+    const index = youtubeIds.length;
+    youtubeIds.push(videoId);
+    return `\n\n@@YOUTUBE_BLOCK_${index}@@\n\n`;
+  });
+
+  return { markdownWithYouTube: updated, youtubeIds };
+}
+
 export const MemoizedMarkdown = memo(function MemoizedMarkdown({
   content,
 }: {
   content: string;
 }) {
-  const { markdownWithTokens, carouselBlocks } = useMemo(
-    () => extractCarouselMarkdown(content),
-    [content]
-  );
+  const { markdownWithTokens, carouselBlocks, youtubeIds } = useMemo(() => {
+    const { markdownWithYouTube, youtubeIds: extractedIds } =
+      extractYouTubeMarkdown(content);
+    const { markdownWithTokens: processedMarkdown, carouselBlocks: blocks } =
+      extractCarouselMarkdown(markdownWithYouTube);
+
+    return {
+      markdownWithTokens: processedMarkdown,
+      carouselBlocks: blocks,
+      youtubeIds: extractedIds,
+    };
+  }, [content]);
 
   return (
     <div className="prose prose-neutral dark:prose-invert max-w-none text-base leading-relaxed text-neutral-800 dark:text-neutral-200 w-full min-w-0 [&_p]:break-words">
@@ -191,11 +259,19 @@ export const MemoizedMarkdown = memo(function MemoizedMarkdown({
                   ? children[0].trim()
                   : "";
 
-            const match = rawText.match(CAROUSEL_TOKEN_REGEX);
-            if (match) {
-              const block = carouselBlocks[Number(match[1])];
+            const carouselMatch = rawText.match(CAROUSEL_TOKEN_REGEX);
+            if (carouselMatch) {
+              const block = carouselBlocks[Number(carouselMatch[1])];
               if (block) {
                 return <BlogImage carouselBlock={block} />;
+              }
+            }
+
+            const ytMatch = rawText.match(YOUTUBE_TOKEN_REGEX);
+            if (ytMatch) {
+              const videoId = youtubeIds[Number(ytMatch[1])];
+              if (videoId) {
+                return <YouTubeEmbed videoId={videoId} />;
               }
             }
 
