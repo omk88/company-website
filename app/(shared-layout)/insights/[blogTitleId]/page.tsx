@@ -9,7 +9,6 @@ import { RightSidebarArticles } from "@/components/web/RightSidebarArticles";
 import { BlogContent } from "@/components/web/Blogs/BlogContent";
 import { BlogStoreHydrator } from "@/components/web/BlogStoreHydrator";
 import { MobileControls } from "./_components/MobileControls";
-import ScrollToTop from "@/hooks/resetScroll";
 import { ArticleProgressTracker } from "./_components/ArticleProgressTracker";
 
 interface BlogPageProps {
@@ -122,7 +121,6 @@ export default async function BlogPage({ params }: BlogPageProps) {
 
   return (
     <div>
-      {/*<ScrollToTop />*/}
       <SidebarProvider className="bg-white dark:bg-zinc-950 w-full min-h-screen relative flex">
         <script
           type="application/ld+json"

@@ -26,7 +26,6 @@ import {
   MarkdownTableHeader,
   MarkdownTableRow,
 } from "@/app/(shared-layout)/insights/[blogTitleId]/_components/MarkdownTable";
-import BlogVideoPlayer from "@/app/(shared-layout)/insights/[blogTitleId]/_components/BlogVideoPlayer";
 import { Badge } from "@/components/ui/badge";
 import { Library } from "lucide-react";
 import Image from "next/image";

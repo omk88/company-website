@@ -6,6 +6,7 @@ import { getServerAuth } from "@/lib/auth-server";
 import { Skeleton } from "../ui/skeleton";
 import CreatePostButton from "./CreatePostButton";
 import { NavLinksGroup } from "./NavLinksGroup";
+import { LogoAnimated } from "./LogoAnimated";
 
 async function NavbarAuthServer() {
   const { isAuth, initialImage, initialProfile } = await getServerAuth();
@@ -30,9 +31,7 @@ export function Navbar() {
       <nav className="w-full px-4 md:px-12 h-12 md:h-16 flex items-center justify-between relative">
         <div className="flex items-center gap-4 md:gap-8">
           <Link href="/">
-            <h1 className="font-poppins text-2xl md:text-xl font-bold tracking-tight text-foreground">
-              TaQtiQ
-            </h1>
+            <LogoAnimated />
           </Link>
 
           <NavLinksGroup />
