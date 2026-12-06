@@ -7,6 +7,7 @@ import { BlogCard } from "@/components/web/BlogCard";
 import { EmptyState } from "@/components/web/EmptyState";
 import { CompactBlogCardSkeleton } from "@/components/web/LoadingSkeletons/CompactBlogCardSkeleton";
 import { Library } from "lucide-react";
+import Link from "next/link";
 
 const PAGE_SIZE = 7;
 
@@ -138,31 +139,52 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
         ) : (
           <>
             <ul className="flex flex-col gap-4">
-              {displayResults.map((blog: any, index: number) => (
-                <li key={blog._id} className="flex flex-col gap-1.5">
-                  <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase px-1">
-                    Part {index + 1}
-                  </span>
+              {displayResults.map((blog: any, index: number) => {
+                const scrollPercent = blog.maxScrollPercent ?? 0;
+                const canResume =
+                  !isAuthLoading &&
+                  isAuthenticated &&
+                  !blog.completed &&
+                  scrollPercent > 0 &&
+                  scrollPercent !== 100;
+                
+                return (
+                  <li key={blog._id} className="flex flex-col gap-1.5">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase px-1">
+                        Part {index + 1}
+                      </span>
 
-                  <BlogCard
-                    id={blog._id}
-                    blogTitleId={blog.blogTitleId}
-                    imageUrl={blog.imageUrl}
-                    displayName={blog.displayName}
-                    username={blog.username}
-                    title={blog.title}
-                    subtitle={blog.subtitle}
-                    totalViews={blog.totalViews}
-                    likes={blog.likes}
-                    commentCount={blog.commentCount}
-                    date={blog._creationTime}
-                    readTime={blog.readTime}
-                    tags={blog.tags}
-                    variant="compact"
-                    maxScrollPercent={blog.maxScrollPercent}
-                  />
-                </li>
-              ))}
+                      {canResume && (
+                        <Link
+                          href={`/insights/${blog.blogTitleId}?scrollTo=${scrollPercent}`}
+                          className="font-semibold tracking-wider text-muted-foreground inline-flex items-center gap-1 text-xs font-medium hover:text-blue-600"
+                        >
+                          <span>Resume ({scrollPercent}%)</span>
+                        </Link>
+                      )}
+                    </div>
+
+                    <BlogCard
+                      id={blog._id}
+                      blogTitleId={blog.blogTitleId}
+                      imageUrl={blog.imageUrl}
+                      displayName={blog.displayName}
+                      username={blog.username}
+                      title={blog.title}
+                      subtitle={blog.subtitle}
+                      totalViews={blog.totalViews}
+                      likes={blog.likes}
+                      commentCount={blog.commentCount}
+                      date={blog._creationTime}
+                      readTime={blog.readTime}
+                      tags={blog.tags}
+                      variant="compact"
+                      maxScrollPercent={blog.maxScrollPercent}
+                    />
+                  </li>
+                )
+              })}
             </ul>
 
             <div ref={loadMoreRef} className="w-full">

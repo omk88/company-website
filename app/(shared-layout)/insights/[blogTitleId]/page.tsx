@@ -122,7 +122,7 @@ export default async function BlogPage({ params }: BlogPageProps) {
 
   return (
     <div>
-      <ScrollToTop />
+      {/*<ScrollToTop />*/}
       <SidebarProvider className="bg-white dark:bg-zinc-950 w-full min-h-screen relative flex">
         <script
           type="application/ld+json"
