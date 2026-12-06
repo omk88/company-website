@@ -8,7 +8,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { processHeadings } from "../../insights/[blogTitleId]/_utils/headingUtils";
 import Link from "next/link";
 import { ChartNoAxesColumn, ChevronRight, List, Package } from "lucide-react";
-import { FunctionReturnType } from "convex/server";
+import { FunctionReturnType } from "convex/server"; 
 
 interface RightSidebarArticleSeriesProps {
   series: FunctionReturnType<typeof api.series.getSeriesBySlug>;

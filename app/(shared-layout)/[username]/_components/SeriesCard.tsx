@@ -283,10 +283,10 @@ export default function SeriesCard({ series, isCompact = false, isMobile }: Prof
         {progress > 0 && (
           <div
             aria-hidden="true"
-            className="absolute bottom-0 left-0 right-0 h-[3px] bg-zinc-200/80 dark:bg-zinc-800"
+            className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] w-full bg-transparent overflow-hidden"
           >
-            <div
-              className="h-full bg-zinc-600 dark:bg-zinc-300 transition-[width] duration-200"
+            <div 
+              className="h-full bg-zinc-500/70 transition-all duration-300"
               style={{ width: `${progress}%` }}
             />
           </div>
