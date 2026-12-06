@@ -19,6 +19,13 @@ interface CourseProgress {
   totalArticles: number;
 }
 
+interface Access {
+  isAuthor: boolean;
+  hasPurchased: boolean;
+  hasAccess: boolean;
+  purchaseStatus: "pending" | "completed" | null;
+}
+
 type Series = Doc<"series"> & {
   imageUrl?: string | null;
   articleCount?: number;
@@ -26,6 +33,7 @@ type Series = Doc<"series"> & {
   username: string;
   displayName?: string | null;
   courseProgress?: CourseProgress;
+  access: Access;
 };
 
 interface ProfileArticleSeriesProps {
@@ -251,22 +259,44 @@ export default function SeriesCard({ series, isCompact = false, isMobile }: Prof
         </Link>
 
         <div className="flex font-sans font-semibold items-center justify-between text-sm tracking-tight select-none w-full mt-auto">
-          {series.price && series.price > 0 ? (
-            <div className="flex items-center">
-              <Badge variant="outline" className="py-1 px-2.5 text-green-600 dark:text-green-300">
-                <span>
-                  {series.currency ? getCurrencySymbol(series.currency) : ""}
-                  {series.price}
-                </span>
-              </Badge>
-            </div>
-          ) : (
-            <div className="flex items-center">
-              <Badge variant="outline" className="py-1 px-2.5 text-green-600 dark:text-green-300">
-                <span>Free</span>
-              </Badge>
-            </div>
-          )}
+          <div className="flex flex-row gap-1.5">
+            {series.price && series.price > 0 ? (
+              <div className="flex items-center">
+                <Badge variant="outline" className="py-1 px-2.5 text-green-600 dark:text-green-300">
+                  <span>
+                    {series.currency ? getCurrencySymbol(series.currency) : ""}
+                    {series.price}
+                  </span>
+                </Badge>
+              </div>
+            ) : (
+              <div className="flex items-center">
+                <Badge variant="outline" className="py-1 px-2.5 text-green-600 dark:text-green-300">
+                  <span>Free</span>
+                </Badge>
+              </div>
+            )}
+
+            {series.access.hasPurchased && (
+              <div className="flex items-center">
+                <Badge variant="outline" className="py-1 px-2.5 text-blue-600 dark:text-blue-300">
+                  <span>
+                    Purchased
+                  </span>
+                </Badge>
+              </div>
+            )}
+
+            {series.access.isAuthor && (
+              <div className="flex items-center">
+                <Badge variant="outline" className="py-1 px-2.5 text-blue-600 dark:text-blue-300">
+                  <span>
+                    My Course
+                  </span>
+                </Badge>
+              </div>
+            )}
+          </div>
 
           <div className="flex flex-row gap-1.5">
             <div className="flex items-center ml-auto">

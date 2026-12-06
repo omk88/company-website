@@ -237,6 +237,13 @@ interface CourseProgress {
   totalArticles: number;
 }
 
+interface Access {
+  isAuthor: boolean;
+  hasPurchased: boolean;
+  hasAccess: boolean;
+  purchaseStatus: "pending" | "completed" | null;
+}
+
 type EnrichedSeries = Doc<"series"> & {
   imageUrl?: string | null;
   articleCount?: number;
@@ -244,6 +251,7 @@ type EnrichedSeries = Doc<"series"> & {
   username: string;
   displayName?: string | null;
   courseProgress?: CourseProgress;
+  access: Access;
 };
 
 const EMPTY_PROGRESS: CourseProgress = {

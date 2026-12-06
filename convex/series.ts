@@ -220,7 +220,7 @@ export const getPaginatedSeries = query({
 
     const enrichedPage = await Promise.all(
       paginatedSeries.page.map(async (series) => {
-        const [seriesItems, authorProfile] = await Promise.all([
+        const [seriesItems, authorProfile, purchase] = await Promise.all([
           ctx.db
             .query("seriesItems")
             .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
@@ -229,7 +229,20 @@ export const getPaginatedSeries = query({
             .query("profiles")
             .withIndex("by_userId", (q) => q.eq("userId", series.authorId))
             .unique(),
+          readerKey
+            ? ctx.db
+              .query("purchases")
+              .withIndex("by_user_and_series", (q) =>
+                q.eq("userId", readerKey).eq("seriesId", series._id)
+              )
+              .first()
+            : Promise.resolve(null),
         ]);
+
+        const isAuthor = Boolean(readerKey && series.authorId === readerKey);
+        const hasPurchased = purchase?.status === "completed";
+        const isFreeOrNotCourse = !series.isCourse || series.price <= 0;
+        const hasAccess = isFreeOrNotCourse || isAuthor || hasPurchased;
 
         const articleCount = seriesItems.length;
 
@@ -302,7 +315,7 @@ export const getPaginatedSeries = query({
           validArticlesCount > 0
             ? Math.round((completedArticles / validArticlesCount) * 100)
             : 0;
-
+          
         const imageUrl = storageIdToFetch
           ? await ctx.storage.getUrl(storageIdToFetch)
           : null;
@@ -321,6 +334,12 @@ export const getPaginatedSeries = query({
             completionPercent,
             completedArticles,
             totalArticles: validArticlesCount,
+          },
+          access: {
+            isAuthor,
+            hasPurchased,
+            hasAccess,
+            purchaseStatus: purchase?.status ?? null,
           },
         };
       })
@@ -503,8 +522,34 @@ export const getPaginatedSeriesItemsBySlug = query({
       .first();
 
     if (!series) {
-      return { page: [], isDone: true, continueCursor: "" };
+      return {
+        page: [],
+        isDone: true,
+        continueCursor: "",
+        access: {
+          isAuthor: false,
+          hasPurchased: false,
+          hasAccess: false,
+          purchaseStatus: null as "pending" | "completed" | null,
+        },
+      };
     }
+
+    const isAuthor = Boolean(readerKey && series.authorId === readerKey);
+
+    let purchase = null;
+    if (readerKey) {
+      purchase = await ctx.db
+        .query("purchases")
+        .withIndex("by_user_and_series", (q) =>
+          q.eq("userId", readerKey).eq("seriesId", series._id)
+        )
+        .first();
+    }
+
+    const hasPurchased = purchase?.status === "completed";
+    const isFreeOrNotCourse = !series.isCourse || series.price <= 0;
+    const hasAccess = isFreeOrNotCourse || isAuthor || hasPurchased;
 
     const paginatedItems = await ctx.db
       .query("seriesItems")
@@ -531,13 +576,21 @@ export const getPaginatedSeriesItemsBySlug = query({
         return {
           ...blog,
           maxScrollPercent,
-        };
+        }
       })
     );
 
     return {
       ...paginatedItems,
-      page: itemsWithProgress.filter((b): b is NonNullable<typeof b> => b !== null),
+      page: itemsWithProgress.filter(
+        (b): b is NonNullable<typeof b> => b !== null
+      ),
+      access: {
+        isAuthor,
+        hasPurchased,
+        hasAccess,
+        purchaseStatus: purchase?.status ?? null,
+      }
     };
   },
 });
