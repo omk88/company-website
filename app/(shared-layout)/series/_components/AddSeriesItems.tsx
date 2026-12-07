@@ -32,6 +32,11 @@ export function AddSeriesItems() {
   const items = useSeriesStore((state) => state.stagedBlogs);
   const setItems = useSeriesStore((state) => state.setStagedBlogs);
 
+  const stagedQuizzes = useSeriesStore((state) => state.stagedQuizzes);
+  const setStagedQuizzes = useSeriesStore((state) => state.setStagedQuizzes);
+
+
+
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
@@ -139,6 +144,10 @@ export function AddSeriesItems() {
 
   const handleRemoveBlog = (blogId: string) => {
     setItems(items.filter((i) => i._id !== blogId));
+  };
+
+  const handleRemoveQuiz = (indexToRemove: number) => {
+    setStagedQuizzes(stagedQuizzes.filter((_, idx) => idx !== indexToRemove));
   };
 
   const draggedBlog = draggedIndex !== null ? items[draggedIndex] : null;
@@ -268,6 +277,36 @@ export function AddSeriesItems() {
                   </li>
                 );
               })}
+            </ul>
+          )}
+
+          {stagedQuizzes.length > 0 && (
+            <ul className="flex flex-col gap-4 w-full mt-4">
+              {stagedQuizzes.map((quiz, index) => (
+                <li key={`staged-quiz-${index}`} className="flex flex-col gap-1.5 group relative w-full">
+                  <div className="flex items-center justify-between px-1">
+                    <span className="text-xs font-semibold tracker-wider text-muted-foreground uppercase">
+                      Quiz {index + 1}
+                    </span>
+
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="cursor-pointer h-6 w-6 text-zinc-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+
+                  <QuizCard
+                    title={quiz.title}
+                    description={quiz.description}
+                    date={Date.now()}
+                    questionCount={quiz.questions.length}
+                  />
+                </li>
+              ))}
             </ul>
           )}
         </div>

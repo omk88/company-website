@@ -6,9 +6,12 @@ interface QuizCardProps {
     title: string;
     description: string;
     date: number;
+    questionCount: number;
+    href?: string;
 }
 
-export default function QuizCard({ title, description, date }: QuizCardProps) {
+export default function QuizCard({ title, description, date, questionCount, href }: QuizCardProps) {
+
     return (
       <div
         className={`group overflow-hidden rounded-xl transition-colors duration-100 bg-zinc-50/80 hover:bg-zinc-100/90 dark:bg-muted/30`}
@@ -38,7 +41,7 @@ export default function QuizCard({ title, description, date }: QuizCardProps) {
                         variant="outline"
                         className="font-sans text-xs md:text-[10px] px-2 py-1.5 md:px-1.5 md:py-0.5 whitespace-nowrap border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
                     >
-                        <span className="capitalize">4 Questions</span>
+                        <span className="capitalize">{questionCount === 1 ? "Question" : "Questions"}</span>
                     </Badge>
                 </div>
             </div>
