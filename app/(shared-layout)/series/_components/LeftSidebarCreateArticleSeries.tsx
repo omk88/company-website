@@ -307,6 +307,22 @@ export function LeftSidebarCreateArticleSeries({
 
       const finalPrice = !isCourse ? 0 : isFreeCourse ? 0 : numericPrice;
 
+      const formattedQuizzes = stagedQuizzes.map(
+        ({ _creationTime, title, description, questions }) => ({
+          title: title.trim(),
+          description: description.trim(),
+          questions: questions.map(
+            ({ prompt, type, options, correctOptionIndex, explanation }) => ({
+              prompt: prompt.trim(),
+              type,
+              options: options.map((opt) => opt.trim()),
+              correctOptionIndex,
+              explanation,
+            })
+          ),
+        })
+      );
+
       if (isEditing) {
         if (!currentSlug) {
           throw new Error("Missing series slug for editing.");
@@ -319,7 +335,7 @@ export function LeftSidebarCreateArticleSeries({
           coverImage: coverImageStorageId,
           coverImagePng: coverImagePngStorageId,
           articleIds: stagedBlogIds,
-          quizzes: stagedQuizzes,
+          quizzes: formattedQuizzes,
           isCourse,
           price: finalPrice,
           currency,
@@ -332,7 +348,7 @@ export function LeftSidebarCreateArticleSeries({
           coverImage: coverImageStorageId || "",
           coverImagePng: coverImagePngStorageId,
           articleIds: stagedBlogIds,
-          quizzes: stagedQuizzes,
+          quizzes: formattedQuizzes,
           isCourse,
           price: finalPrice,
           currency,
