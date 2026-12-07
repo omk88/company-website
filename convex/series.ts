@@ -14,16 +14,49 @@ export const getSeriesById = query({
       .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
       .collect();
 
-    const articles = await Promise.all(
-      seriesItems.map(async (item) => {
-        const blog = await ctx.db.get(item.articleId);
-        return blog ? { ...blog, order: item.order } : null;
-      })
+    seriesItems.sort((a, b) => a.order - b.order);
+
+    const articleItems = seriesItems.filter(
+      (item): item is typeof item & { articleId: NonNullable<typeof item.articleId> } =>
+        item.itemType === "article" && Boolean(item.articleId)
     );
+
+    const quizItems = seriesItems.filter(
+      (item): item is typeof item & { quizId: NonNullable<typeof item.quizId> } =>
+        item.itemType === "quiz" && Boolean(item.quizId)
+    );
+
+    const [articles, quizzes] = await Promise.all([
+      Promise.all(
+        articleItems.map(async (item) => {
+          const blog = await ctx.db.get(item.articleId);
+          return blog ? { ...blog, itemType: "article" as const, order: item.order } : null;
+        })
+      ),
+      Promise.all(
+        quizItems.map(async (item) => {
+          const quiz = await ctx.db.get(item.quizId);
+          if (!quiz) return null;
+
+          const questions = await ctx.db
+            .query("quizQuestions")
+            .withIndex("by_quiz_and_order", (q) => q.eq("quizId", quiz._id))
+            .collect();
+
+          return {
+            ...quiz,
+            itemType: "quiz" as const,
+            order: item.order,
+            questionCount: questions.length,
+          };
+        })
+      ),
+    ]);
 
     return {
       ...series,
-      articles: articles.filter(Boolean),
+      articles: articles.filter((a): a is NonNullable<typeof a> => a !== null),
+      quizzes: quizzes.filter((q): q is NonNullable<typeof q> => q !== null),
     };
   },
 });
@@ -125,11 +158,14 @@ export const updateSeriesWithItems = mutation({
       await ctx.db.delete(item._id);
     }
 
-    for (let i = 0; i < args.articleIds.length; i++) {
+    let nextOrder = 0;
+
+    for (const articleId of args.articleIds) {
       await ctx.db.insert("seriesItems", {
         seriesId: series._id,
-        articleId: args.articleIds[i],
-        order: i,
+        itemType: "article",
+        articleId,
+        order: nextOrder++,
       });
     }
 
@@ -154,6 +190,13 @@ export const updateSeriesWithItems = mutation({
             order: qIndex,
           });
         }
+
+        await ctx.db.insert("seriesItems", {
+          seriesId: series._id,
+          itemType: "quiz",
+          quizId,
+          order: nextOrder++,
+        });
       }
     }
 
@@ -196,7 +239,7 @@ export const getPaginatedSeriesByAuthor = query({
       .paginate(args.paginationOpts);
 
     const enrichedPage = await Promise.all(
-      paginatedSeries.page.map((series) => enrichSeriesDoc(ctx, series))
+      paginatedSeries.page.map((series) => enrichedSeriesDoc(ctx, series))
     );
 
     return {
@@ -206,7 +249,7 @@ export const getPaginatedSeriesByAuthor = query({
   },
 });
 
-export async function enrichSeriesDoc(ctx: QueryCtx, series: Doc<"series">) {
+export async function enrichedSeriesDoc(ctx: QueryCtx, series: Doc<"series">) {
   const [seriesItems, authorProfile] = await Promise.all([
     ctx.db
       .query("seriesItems")
@@ -218,14 +261,20 @@ export async function enrichSeriesDoc(ctx: QueryCtx, series: Doc<"series">) {
       .unique(),
   ]);
 
-  const articleCount = seriesItems.length;
+  seriesItems.sort((a, b) => a.order - b.order);
+
+  const articleItems = seriesItems.filter(
+    (item): item is typeof item & { articleId: Id<"blogs"> } =>
+      item.itemType === "article" && Boolean(item.articleId)
+  );
+
+  const articleCount = articleItems.length;
 
   let storageIdToFetch: string | undefined = series.coverImage;
   let firstArticleId: string | null = null;
 
   if (articleCount > 0) {
-    seriesItems.sort((a, b) => a.order - b.order);
-    const firstBlog = await ctx.db.get(seriesItems[0].articleId);
+    const firstBlog = await ctx.db.get(articleItems[0].articleId);
 
     if (firstBlog) {
       firstArticleId = firstBlog.blogTitleId || null;
@@ -246,7 +295,7 @@ export async function enrichSeriesDoc(ctx: QueryCtx, series: Doc<"series">) {
     firstArticleId,
     username: authorProfile?.username ?? "",
     displayName: authorProfile?.displayName ?? null,
-  };
+  }
 }
 
 export const getPaginatedSeries = query({
@@ -275,11 +324,11 @@ export const getPaginatedSeries = query({
             .unique(),
           readerKey
             ? ctx.db
-              .query("purchases")
-              .withIndex("by_user_and_series", (q) =>
-                q.eq("userId", readerKey).eq("seriesId", series._id)
-              )
-              .first()
+                .query("purchases")
+                .withIndex("by_user_and_series", (q) =>
+                  q.eq("userId", readerKey).eq("seriesId", series._id)
+                )
+                .first()
             : Promise.resolve(null),
         ]);
 
@@ -288,7 +337,20 @@ export const getPaginatedSeries = query({
         const isFreeOrNotCourse = !series.isCourse || series.price <= 0;
         const hasAccess = isFreeOrNotCourse || isAuthor || hasPurchased;
 
-        const articleCount = seriesItems.length;
+        seriesItems.sort((a, b) => a.order - b.order);
+
+        const articleItems = seriesItems.filter(
+          (item): item is typeof item & { articleId: Id<"blogs"> } =>
+            item.itemType === "article" && Boolean(item.articleId)
+        );
+
+        const quizItems = seriesItems.filter(
+          (item): item is typeof item & { quizId: Id<"quizzes"> } =>
+            item.itemType === "quiz" && Boolean(item.quizId)
+        );
+
+        const articleCount = articleItems.length;
+        const quizCount = quizItems.length;
 
         let storageIdToFetch = series.coverImage;
         let firstArticleId: string | null = null;
@@ -299,10 +361,8 @@ export const getPaginatedSeries = query({
         let validArticlesCount = 0;
 
         if (articleCount > 0) {
-          seriesItems.sort((a, b) => a.order - b.order);
-
           const blogsWithProgress = await Promise.all(
-            seriesItems.map(async (item, index) => {
+            articleItems.map(async (item, index) => {
               const blog = await ctx.db.get(item.articleId);
               if (!blog) return null;
 
@@ -359,7 +419,7 @@ export const getPaginatedSeries = query({
           validArticlesCount > 0
             ? Math.round((completedArticles / validArticlesCount) * 100)
             : 0;
-          
+
         const imageUrl = storageIdToFetch
           ? await ctx.storage.getUrl(storageIdToFetch)
           : null;
@@ -368,6 +428,7 @@ export const getPaginatedSeries = query({
           ...series,
           imageUrl,
           articleCount,
+          quizCount,
           totalArticleCount: articleCount,
           firstArticleId,
           totalReadTime,
@@ -433,11 +494,11 @@ export const createSeriesWithItems = mutation({
 
     const userId = identity.subject;
 
-    const baseSlug = 
+    const baseSlug =
       args.title
         .toLowerCase()
         .trim()
-        .replace(/[^w\s-]/g, "")
+        .replace(/[^\w\s-]/g, "")
         .replace(/[\s_-]+/g, "-")
         .replace(/^-+|-+$/g, "") || "series";
 
@@ -471,11 +532,14 @@ export const createSeriesWithItems = mutation({
       authorId: userId,
     });
 
-    for (let i = 0; i < args.articleIds.length; i++) {
+    let nextOrder = 0;
+
+    for (const articleId of args.articleIds) {
       await ctx.db.insert("seriesItems", {
         seriesId,
-        articleId: args.articleIds[i],
-        order: i,
+        itemType: "article",
+        articleId,
+        order: nextOrder++,
       });
     }
 
@@ -500,6 +564,13 @@ export const createSeriesWithItems = mutation({
             order: qIndex,
           });
         }
+
+        await ctx.db.insert("seriesItems", {
+          seriesId,
+          itemType: "quiz",
+          quizId,
+          order: nextOrder++,
+        });
       }
     }
 
@@ -522,9 +593,16 @@ export const getSeriesWithBlogsBySlug = query({
       .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
       .collect();
 
+    const articleItems = seriesItems.filter(
+      (item): item is typeof item & { articleId: NonNullable<typeof item.articleId> } =>
+        item.itemType === "article" && Boolean(item.articleId)
+    );
+
     const blogs = await Promise.all(
-      seriesItems.map(async (item) => {
+      articleItems.map(async (item) => {
         const blog = await ctx.db.get(item.articleId);
+        if (!blog) return null;
+
         return {
           ...blog,
           order: item.order,
@@ -534,7 +612,7 @@ export const getSeriesWithBlogsBySlug = query({
 
     return {
       ...series,
-      blogs: blogs.filter(Boolean),
+      blogs: blogs.filter((b): b is NonNullable<typeof b> => b !== null),
     };
   },
 });
@@ -580,15 +658,19 @@ export const addArticleToSeries = mutation({
       .withIndex("by_series_and_order", (q) => q.eq("seriesId", args.seriesId))
       .collect();
 
-    const alreadyExists = existing.some((item) => item.articleId === args.articleId);
+    const alreadyExists = existing.some(
+      (item) => item.itemType === "article" && item.articleId === args.articleId
+    );
     if (alreadyExists) {
       throw new Error("This article is already in the selected series.");
     }
 
-    const nextOrder = existing.length > 0 ? Math.max(...existing.map((i) => i.order)) + 1 : 0;
+    const nextOrder =
+      existing.length > 0 ? Math.max(...existing.map((i) => i.order)) + 1 : 0;
 
     await ctx.db.insert("seriesItems", {
       seriesId: args.seriesId,
+      itemType: "article",
       articleId: args.articleId,
       order: nextOrder,
     });
@@ -618,7 +700,7 @@ export const getPaginatedSeriesItemsBySlug = query({
           isAuthor: false,
           hasPurchased: false,
           hasAccess: false,
-          purchaseStatus: null as "pending" | "completed" | null,
+          purchasedStatus: null as "pending" | "completed" | null,
         },
       };
     }
@@ -644,41 +726,65 @@ export const getPaginatedSeriesItemsBySlug = query({
       .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
       .paginate(args.paginationOpts);
 
-    const itemsWithProgress = await Promise.all(
+    const resolvedItems = await Promise.all(
       paginatedItems.page.map(async (item) => {
+        if (item.itemType === "quiz") {
+          if (!item.quizId) return null;
+          const quiz = await ctx.db.get(item.quizId);
+          if (!quiz) return null;
+
+          const questions = await ctx.db
+            .query("quizQuestions")
+            .withIndex("by_quiz_and_order", (q) => q.eq("quizId", quiz._id))
+            .collect();
+
+          return {
+            ...quiz,
+            itemType: "quiz" as const,
+            questionCount: questions.length,
+            order: item.order,
+          };
+        }
+
+        if (!item.articleId) return null;
         const blog = await ctx.db.get(item.articleId);
         if (!blog) return null;
 
         let maxScrollPercent = 0;
+        let completed = false;
         if (readerKey) {
           const progress = await ctx.db
             .query("articleProgress")
-            .withIndex("by_reader_and_blog", (q) => 
+            .withIndex("by_reader_and_blog", (q) =>
               q.eq("readerKey", readerKey!).eq("blogId", blog._id)
             )
             .unique();
 
-            maxScrollPercent = progress?.maxScrollPercent ?? 0;
+          maxScrollPercent = progress?.maxScrollPercent ?? 0;
+          completed = progress?.completed ?? false;
         }
 
         return {
           ...blog,
+          itemType: "article" as const,
           maxScrollPercent,
-        }
+          completed,
+          order: item.order,
+        };
       })
     );
 
     return {
       ...paginatedItems,
-      page: itemsWithProgress.filter(
-        (b): b is NonNullable<typeof b> => b !== null
+      page: resolvedItems.filter(
+        (entry): entry is NonNullable<typeof entry> => entry !== null
       ),
       access: {
         isAuthor,
         hasPurchased,
         hasAccess,
         purchaseStatus: purchase?.status ?? null,
-      }
+      },
     };
   },
 });
@@ -689,7 +795,6 @@ export const getSeriesBySlug = query({
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-
     const readerKey = identity?.subject;
 
     const series = await ctx.db
@@ -719,15 +824,29 @@ export const getSeriesBySlug = query({
       }
     }
 
-    const authorName = profile ? (profile.displayName || profile.username) : "Unknown Author";
+    const authorName = profile
+      ? profile.displayName || profile.username
+      : "Unknown Author";
 
     const seriesItems = await ctx.db
       .query("seriesItems")
       .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
       .collect();
 
+    seriesItems.sort((a, b) => a.order - b.order);
+
+    const articleItems = seriesItems.filter(
+      (item): item is typeof item & { articleId: NonNullable<typeof item.articleId> } =>
+        item.itemType === "article" && Boolean(item.articleId)
+    );
+
+    const quizItems = seriesItems.filter(
+      (item): item is typeof item & { quizId: NonNullable<typeof item.quizId> } =>
+        item.itemType === "quiz" && Boolean(item.quizId)
+    );
+
     const blogsWithProgress = await Promise.all(
-      seriesItems.map(async (item) => {
+      articleItems.map(async (item) => {
         const blog = await ctx.db.get(item.articleId);
         if (!blog) return null;
 
@@ -748,9 +867,29 @@ export const getSeriesBySlug = query({
 
         return {
           ...blog,
+          itemType: "article" as const,
           order: item.order,
           maxScrollPercent,
           completed,
+        };
+      })
+    );
+
+    const resolvedQuizzes = await Promise.all(
+      quizItems.map(async (item) => {
+        const quiz = await ctx.db.get(item.quizId);
+        if (!quiz) return null;
+
+        const questions = await ctx.db
+          .query("quizQuestions")
+          .withIndex("by_quiz_and_order", (q) => q.eq("quizId", quiz._id))
+          .collect();
+
+        return {
+          ...quiz,
+          itemType: "quiz" as const,
+          order: item.order,
+          questionCount: questions.length,
         };
       })
     );
@@ -759,14 +898,29 @@ export const getSeriesBySlug = query({
       (b): b is NonNullable<typeof b> => b !== null
     );
 
+    const validQuizzes = resolvedQuizzes.filter(
+      (q): q is NonNullable<typeof q> => q !== null
+    );
+
     const articlesCount = validBlogs.length;
-    const totalReadTime = validBlogs.reduce((acc, blog) => acc + (blog?.readTime ?? 0), 0);
+    const quizzesCount = validQuizzes.length;
+    const totalReadTime = validBlogs.reduce(
+      (acc, blog) => acc + (blog?.readTime ?? 0),
+      0
+    );
 
     const completedArticles = validBlogs.filter((blog) => blog.completed).length;
-    const totalScrollSum = validBlogs.reduce((acc, blog) => acc + blog.maxScrollPercent, 0);
+    const totalScrollSum = validBlogs.reduce(
+      (acc, blog) => acc + blog.maxScrollPercent,
+      0
+    );
 
-    const averageScrollPercent = articlesCount > 0 ? Math.round(totalScrollSum / articlesCount) : 0;
-    const completionPercent = articlesCount > 0 ? Math.round((completedArticles / articlesCount) * 100) : 0;
+    const averageScrollPercent = 
+      articlesCount > 0 ? Math.round(totalScrollSum / articlesCount) : 0;
+    const completionPercent = 
+      articlesCount > 0
+        ? Math.round((completedArticles / articlesCount) * 100)
+        : 0;
 
     return {
       ...series,
@@ -780,6 +934,7 @@ export const getSeriesBySlug = query({
           }
         : null,
       blogs: validBlogs,
+      quizzes: validQuizzes,
       articlesCount,
       totalReadTime,
       courseProgress: {
@@ -822,28 +977,61 @@ export const getSeriesForBlog = query({
         allItemsInSeries.sort((a, b) => a.order - b.order);
 
         const currentIndex = allItemsInSeries.findIndex(
-          (item) => item.articleId === args.blogId
+          (item) => item.itemType === "article" && item.articleId === args.blogId
         );
 
-        const prevItem = currentIndex > 0 ? allItemsInSeries[currentIndex - 1] : null;
-        const nextItem = currentIndex < allItemsInSeries.length - 1 ? allItemsInSeries[currentIndex + 1] : null;
+        const prevItem =
+          currentIndex > 0 ? allItemsInSeries[currentIndex - 1] : null;
+        const nextItem =
+          currentIndex >= 0 && currentIndex < allItemsInSeries.length - 1
+            ? allItemsInSeries[currentIndex + 1]
+            : null;
 
-        const prevBlog = prevItem ? await ctx.db.get(prevItem.articleId) : null;
-        const nextBlog = nextItem ? await ctx.db.get(nextItem.articleId) : null;
+        const resolveNavItem = async (item: (typeof allItemsInSeries)[number] | null) => {
+          if (!item) return null;
+
+          if (item.itemType === "quiz") {
+            if (!item.quizId) return null;
+            const quiz = await ctx.db.get(item.quizId);
+            if (!quiz) return null;
+            return {
+              kind: "quiz" as const,
+              title: quiz.title,
+              id: quiz._id,
+            };
+          }
+
+          if (!item.articleId) return null;
+          const blog = await ctx.db.get(item.articleId);
+          if (!blog) return null;
+          return {
+            kind: "article" as const,
+            title: blog.title,
+            id: blog._id,
+            blogTitleId: blog.blogTitleId,
+          };
+        };
+
+        const [prev, next] = await Promise.all([
+          resolveNavItem(prevItem),
+          resolveNavItem(nextItem),
+        ]);
 
         return {
           series,
-          slug: series.slug,     
-          username,             
-          currentIndex: currentIndex + 1,
+          slug: series.slug,
+          username,
+          currentIndex: currentIndex >= 0 ? currentIndex + 1 : 0,
           totalCount: allItemsInSeries.length,
-          prev: prevBlog ? { title: prevBlog.title, id: prevBlog._id, blogTitleId: prevBlog.blogTitleId } : null,
-          next: nextBlog ? { title: nextBlog.title, id: nextBlog._id, blogTitleId: nextBlog.blogTitleId } : null,
+          prev,
+          next,
         };
       })
     );
 
-    return seriesWithNavigation.filter(Boolean);
+    return seriesWithNavigation.filter(
+      (item): item is NonNullable<typeof item> => item !== null
+    );
   },
 });
 
@@ -858,14 +1046,21 @@ export const generateUploadUrl = mutation(async (ctx) => {
 export const getFirstArticleInSeries = query({
   args: { seriesId: v.id("series") },
   handler: async (ctx, args) => {
-    const firstItem = await ctx.db
+    const items = await ctx.db
       .query("seriesItems")
       .withIndex("by_series_and_order", (q) => q.eq("seriesId", args.seriesId))
-      .first();
+      .collect();
 
-    if (!firstItem) return null;
+    items.sort((a, b) => a.order - b.order);
 
-    const blog = await ctx.db.get(firstItem.articleId);
+    const firstArticleItem = items.find(
+      (item): item is typeof item & { articleId: NonNullable<typeof item.articleId> } =>
+        item.itemType === "article" && Boolean(item.articleId)
+    );
+
+    if (!firstArticleItem) return null;
+
+    const blog = await ctx.db.get(firstArticleItem.articleId);
     return blog ? blog.blogTitleId : null;
   },
 });

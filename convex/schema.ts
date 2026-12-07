@@ -234,11 +234,14 @@ const schema = defineSchema({
 
   seriesItems: defineTable({
     seriesId: v.id("series"),
-    articleId: v.id("blogs"),
+    itemType: v.union(v.literal("article"), v.literal("quiz")),
+    articleId: v.optional(v.id("blogs")),
+    quizId: v.optional(v.id("quizzes")),
     order: v.number(),
   })
     .index("by_series_and_order", ["seriesId", "order"])
-    .index("by_article", ["articleId"]),
+    .index("by_article", ["articleId"])
+    .index("by_quiz", ["quizId"]),
 
   quizzes: defineTable({
     seriesId: v.id("series"),
@@ -255,14 +258,14 @@ const schema = defineSchema({
     prompt: v.string(),
     type: v.union(
       v.literal("multiple_choice"),
-      v.literal("true_false")
+      v.literal("true_false"),
     ),
     options: v.array(v.string()),
     correctOptionIndex: v.number(),
     explanation: v.optional(v.string()),
     points: v.optional(v.number()),
     order: v.number(),
-  })
+  }) 
     .index("by_quiz_and_order", ["quizId", "order"]),
 
   commentVotes: defineTable({

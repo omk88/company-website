@@ -2,7 +2,7 @@ import { v } from "convex/values";
 import { query } from "./_generated/server";
 import { paginationOptsValidator } from "convex/server";
 import { Doc, Id } from "./_generated/dataModel";
-import { enrichSeriesDoc } from "./series";
+import { enrichedSeriesDoc } from "./series";
 
 
 export const getPaginatedPurchasesByAuthor = query({
@@ -26,7 +26,7 @@ export const getPaginatedPurchasesByAuthor = query({
     );
 
     const enrichedPage = await Promise.all(
-      validSeries.map((series) => enrichSeriesDoc(ctx, series))
+      validSeries.map((series) => enrichedSeriesDoc(ctx, series))
     );
 
     return {
