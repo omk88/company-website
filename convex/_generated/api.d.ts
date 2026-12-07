@@ -31,7 +31,6 @@ import type * as notifications from "../notifications.js";
 import type * as postImageCleanup from "../postImageCleanup.js";
 import type * as profiles from "../profiles.js";
 import type * as purchases from "../purchases.js";
-import type * as quizzes from "../quizzes.js";
 import type * as rss from "../rss.js";
 import type * as scoreAlgorithm from "../scoreAlgorithm.js";
 import type * as series from "../series.js";
@@ -71,7 +70,6 @@ declare const fullApi: ApiFromModules<{
   postImageCleanup: typeof postImageCleanup;
   profiles: typeof profiles;
   purchases: typeof purchases;
-  quizzes: typeof quizzes;
   rss: typeof rss;
   scoreAlgorithm: typeof scoreAlgorithm;
   series: typeof series;

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { useMutation, usePaginatedQuery } from "convex/react";
+import { usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Doc, Id } from "@/convex/_generated/dataModel";
+import { Doc } from "@/convex/_generated/dataModel";
 import { BlogCard } from "@/components/web/BlogCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -165,7 +165,7 @@ export function AddSeriesItems() {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => setIsAddQuizModalOpen(true)}
+            onClick={() => setIsAddArticlesModalOpen(true)}
             className="cursor-pointer gap-1.5"
           >
             <Plus className="h-4 w-4" />

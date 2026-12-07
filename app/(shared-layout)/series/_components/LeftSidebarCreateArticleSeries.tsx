@@ -63,6 +63,8 @@ export function LeftSidebarCreateArticleSeries({
 
   const {
     stagedBlogs,
+    stagedQuizzes,
+    resetSeries,
     seriesTitle,
     description,
     setSeriesTitle,
@@ -303,12 +305,6 @@ export function LeftSidebarCreateArticleSeries({
         coverImagePngStorageId = (await res2.json()).storageId;
       }
 
-      const slug = seriesTitle
-        .toLowerCase()
-        .trim()
-        .replace(/[^\w\s-]/g, "")
-        .replace(/[\s_-]+/g, "-");
-
       const finalPrice = !isCourse ? 0 : isFreeCourse ? 0 : numericPrice;
 
       if (isEditing) {
@@ -335,6 +331,7 @@ export function LeftSidebarCreateArticleSeries({
           coverImage: coverImageStorageId || "",
           coverImagePng: coverImagePngStorageId,
           articleIds: stagedBlogIds,
+          quizzes: stagedQuizzes,
           isCourse,
           price: finalPrice,
           currency,
