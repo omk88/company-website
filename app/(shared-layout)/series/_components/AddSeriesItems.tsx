@@ -13,6 +13,7 @@ import { useCurrentUser } from "@/app/ConvexClientProvider";
 import { useSeriesStore } from "@/stores/useSeriesStore";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { AddQuizModal } from "./AddQuizModal";
+import QuizCard from "./QuizCard";
 
 export function AddSeriesItems() {
   const currentUser = useCurrentUser(); 

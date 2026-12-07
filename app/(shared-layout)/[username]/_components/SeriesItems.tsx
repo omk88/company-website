@@ -148,6 +148,9 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                   !blog.completed &&
                   scrollPercent > 0 &&
                   scrollPercent !== 100;
+
+                const notStarted = scrollPercent === 0;
+                const completed = scrollPercent === 100;
                 
                 return (
                   <li key={blog._id} className="flex flex-col gap-1.5">
@@ -156,21 +159,36 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                         Part {index + 1}
                       </span>
 
+                      {notStarted && (
+                        <div className="gap-1 flex flex-row text-xs font-medium font-semibold tracking-wider text-muted-foreground inline-flex items-center">
+                          <span>Not Started</span>
+                        </div>
+                      )}
+
+                      {completed && (
+                        <div className="gap-1 flex flex-row text-xs font-medium font-semibold tracking-wider text-muted-foreground inline-flex items-center">
+                          <span>Completed</span>
+                        </div>
+                      )}
+
                       {canResume && (
-                        <Link
-                          href={`/insights/${blog.blogTitleId}`}
-                          onClick={() => {
-                            setResumeScroll(blog.blogTitleId, scrollPercent);
-                            console.log(
-                              "[resumeScroll:set]",
-                              `resume-scroll:${blog.blogTitleId}`,
-                              window.sessionStorage.getItem(`resume-scroll:${blog.blogTitleId}`)
-                            );
-                          }}
-                          className="font-semibold tracking-wider text-muted-foreground inline-flex items-center gap-1 text-xs font-medium hover:text-blue-600"
-                        >
-                          <span>Resume ({scrollPercent}%)</span>
-                        </Link>
+                        <div className="gap-1 flex flex-row text-xs font-medium font-semibold tracking-wider text-muted-foreground inline-flex items-center">
+                          <span>Started - </span>
+                          <Link
+                            href={`/insights/${blog.blogTitleId}`}
+                            onClick={() => {
+                              setResumeScroll(blog.blogTitleId, scrollPercent);
+                              console.log(
+                                "[resumeScroll:set]",
+                                `resume-scroll:${blog.blogTitleId}`,
+                                window.sessionStorage.getItem(`resume-scroll:${blog.blogTitleId}`)
+                              );
+                            }}
+                            className="hover:text-blue-600"
+                          >
+                            <span>Resume ({scrollPercent}%)</span>
+                          </Link>
+                        </div>
                       )}
                     </div>
 
