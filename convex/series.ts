@@ -39,6 +39,26 @@ export const updateSeriesWithItems = mutation({
     price: v.optional(v.number()),
     currency: v.optional(v.string()),
     articleIds: v.array(v.id("blogs")),
+    quizzes: v.optional(
+      v.array(
+        v.object({
+          title: v.string(),
+          description: v.string(),
+          questions: v.array(
+            v.object({
+              prompt: v.string(),
+              type: v.union(
+                v.literal("multiple_choice"),
+                v.literal("true_false")
+              ),
+              options: v.array(v.string()),
+              correctOptionIndex: v.number(),
+              explanation: v.optional(v.string()),
+            })
+          ),
+        })
+      )
+    ),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -111,6 +131,30 @@ export const updateSeriesWithItems = mutation({
         articleId: args.articleIds[i],
         order: i,
       });
+    }
+
+    if (args.quizzes && args.quizzes.length > 0) {
+      for (const quiz of args.quizzes) {
+        const quizId = await ctx.db.insert("quizzes", {
+          seriesId: series._id,
+          title: quiz.title.trim(),
+          description: quiz.description.trim(),
+          authorId: identity.subject,
+        });
+
+        for (let qIndex = 0; qIndex < quiz.questions.length; qIndex++) {
+          const question = quiz.questions[qIndex];
+          await ctx.db.insert("quizQuestions", {
+            quizId,
+            prompt: question.prompt.trim(),
+            type: question.type,
+            options: question.options.map((opt) => opt.trim()),
+            correctOptionIndex: question.correctOptionIndex,
+            explanation: question.explanation?.trim() || undefined,
+            order: qIndex,
+          });
+        }
+      }
     }
 
     return slug;

@@ -319,6 +319,7 @@ export function LeftSidebarCreateArticleSeries({
           coverImage: coverImageStorageId,
           coverImagePng: coverImagePngStorageId,
           articleIds: stagedBlogIds,
+          quizzes: stagedQuizzes,
           isCourse,
           price: finalPrice,
           currency,
