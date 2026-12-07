@@ -107,6 +107,7 @@ export function AddQuizModal({
       title: title.trim(),
       description: description.trim(),
       questions: cleanedQuestions,
+      _creationTime: Date.now(),
     });
 
     resetForm();

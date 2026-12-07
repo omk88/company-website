@@ -17,6 +17,7 @@ export interface StagedQuiz {
   title: string;
   description: string;
   questions: StagedQuizQuestion[];
+  _creationTime: number;
 }
 
 interface SeriesState {

@@ -302,7 +302,7 @@ export function AddSeriesItems() {
                   <QuizCard
                     title={quiz.title}
                     description={quiz.description}
-                    date={Date.now()}
+                    date={quiz._creationTime}
                     questionCount={quiz.questions.length}
                   />
                 </li>
