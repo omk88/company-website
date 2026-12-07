@@ -1,17 +1,18 @@
 "use client";
 
 import { useState, useRef, useEffect, useMemo } from "react";
-import { usePaginatedQuery } from "convex/react";
+import { useMutation, usePaginatedQuery } from "convex/react";
 import { api } from "@/convex/_generated/api";
-import { Doc } from "@/convex/_generated/dataModel";
+import { Doc, Id } from "@/convex/_generated/dataModel";
 import { BlogCard } from "@/components/web/BlogCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { GripVertical, Plus, Loader2, Check, X, Search } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { GripVertical, Plus, Loader2, Check, X, Search, Trash2 } from "lucide-react";
 import { useCurrentUser } from "@/app/ConvexClientProvider";
 import { useSeriesStore } from "@/stores/useSeriesStore";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { AddQuizModal } from "./AddQuizModal";
 
 export function AddSeriesItems() {
   const currentUser = useCurrentUser(); 
@@ -35,7 +36,9 @@ export function AddSeriesItems() {
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const [dragHeight, setDragHeight] = useState<number | null>(null);
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isAddArticlesModalOpen, setIsAddArticlesModalOpen] = useState(false);
+
+  const [isAddQuizModalOpen, setIsAddQuizModalOpen] = useState(false);
   
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -148,15 +151,27 @@ export function AddSeriesItems() {
           </p>
         </div>
 
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => setIsAddModalOpen(true)}
-          className="cursor-pointer gap-1.5"
-        >
-          <Plus className="h-4 w-4" />
-          Add Articles
-        </Button>
+        <div className="flex flex-row gap-1.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsAddQuizModalOpen(true)}
+            className="cursor-pointer gap-1.5"
+          >
+            <Plus className="h-4 w-4" />
+            Add Quiz
+          </Button>
+
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsAddQuizModalOpen(true)}
+            className="cursor-pointer gap-1.5"
+          >
+            <Plus className="h-4 w-4" />
+            Add Articles
+          </Button>
+        </div>
       </div>
 
       <div className="w-full px-0 py-2" ref={containerRef}>
@@ -256,7 +271,7 @@ export function AddSeriesItems() {
           )}
         </div>
 
-        <Dialog open={isAddModalOpen} onOpenChange={setIsAddModalOpen}>
+        <Dialog open={isAddArticlesModalOpen} onOpenChange={setIsAddArticlesModalOpen}>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle>Add Articles to Series</DialogTitle>
@@ -317,6 +332,12 @@ export function AddSeriesItems() {
             </ScrollArea>
           </DialogContent>
         </Dialog>
+
+        <AddQuizModal 
+          open={isAddQuizModalOpen}
+          onOpenChange={setIsAddQuizModalOpen}
+        />
+
       </div>
     </div>
   );

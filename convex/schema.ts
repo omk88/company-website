@@ -240,6 +240,31 @@ const schema = defineSchema({
     .index("by_series_and_order", ["seriesId", "order"])
     .index("by_article", ["articleId"]),
 
+  quizzes: defineTable({
+    seriesId: v.id("series"),
+    title: v.string(),
+    description: v.string(),
+    authorId: v.string(),
+    order: v.optional(v.number()),
+  })
+  .index("by_series", ["seriesId"])
+  .index("by_authorId", ["authorId"]),
+
+  quizQuestions: defineTable({
+    quizId: v.id("quizzes"),
+    prompt: v.string(),
+    type: v.union(
+      v.literal("multiple_choice"),
+      v.literal("true_false")
+    ),
+    options: v.array(v.string()),
+    correctOptionIndex: v.number(),
+    explanation: v.optional(v.string()),
+    points: v.optional(v.number()),
+    order: v.number(),
+  })
+    .index("by_quiz_and_order", ["quizId", "order"]),
+
   commentVotes: defineTable({
     userId: v.string(),
     commentId: v.id("comments"),
