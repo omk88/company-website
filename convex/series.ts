@@ -804,10 +804,13 @@ export const getSeriesBySlug = query({
 
     if (!series) return null;
 
-    const coverImageUrl = await ctx.storage.getUrl(series.coverImage);
+    const coverImageUrl = 
+      series.coverImage && series.coverImage.trim().length > 0
+        ? await ctx.storage.getUrl(series.coverImage)
+        : null;
 
     let coverImagePngUrl = null;
-    if (series.coverImagePng) {
+    if (series.coverImagePng && series.coverImagePng.trim().length > 0) {
       coverImagePngUrl = await ctx.storage.getUrl(series.coverImagePng);
     }
 
@@ -818,7 +821,16 @@ export const getSeriesBySlug = query({
 
     let profilePicUrl = null;
     if (profile) {
-      const storageIdToFetch = profile.profilePic ?? profile.defaultProfilePic;
+      const validProfilePic =
+        profile.profilePic && profile.profilePic.trim().length > 0
+          ? profile.profilePic
+          : undefined;
+      const validDefaultPic = 
+        profile.defaultProfilePic && profile.defaultProfilePic.trim().length > 0
+          ? profile.defaultProfilePic
+          : undefined;
+      const storageIdToFetch = validProfilePic ?? validDefaultPic;
+
       if (storageIdToFetch) {
         profilePicUrl = await ctx.storage.getUrl(storageIdToFetch);
       }
