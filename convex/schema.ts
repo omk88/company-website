@@ -234,7 +234,7 @@ const schema = defineSchema({
 
   seriesItems: defineTable({
     seriesId: v.id("series"),
-    itemType: v.union(v.literal("article"), v.literal("quiz")),
+    itemType: v.optional(v.union(v.literal("article"), v.literal("quiz"))),
     articleId: v.optional(v.id("blogs")),
     quizId: v.optional(v.id("quizzes")),
     order: v.number(),
