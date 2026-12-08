@@ -9,7 +9,7 @@ import { useEffect } from "react";
 import { LeftSidebarCreateArticleSeries } from "./LeftSidebarCreateArticleSeries";
 import { AddSeriesItems } from "./AddSeriesItems";
 import { RightSidebarCreateArticleSeries } from "./RightSidebarCreateArticleSeries";
-import QuizCard from "./QuizCard";
+import QuizCard from "../../../../components/web/QuizCard";
 
 interface ArticleSeriesEditorProps {
     slug?: string;

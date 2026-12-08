@@ -4,6 +4,7 @@ import { api } from "@/convex/_generated/api";
 import { useConvexAuth, usePaginatedQuery } from "convex/react";
 import { useEffect, useMemo, useRef } from "react";
 import { BlogCard } from "@/components/web/BlogCard";
+import QuizCard from "@/components/web/QuizCard";
 import { EmptyState } from "@/components/web/EmptyState";
 import { CompactBlogCardSkeleton } from "@/components/web/LoadingSkeletons/CompactBlogCardSkeleton";
 import { Library } from "lucide-react";
@@ -18,7 +19,6 @@ interface SeriesItemsProps {
 }
 
 export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
-  
   const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
   const knownProgressRef = useRef(new Map<string, number>());
 
@@ -37,7 +37,7 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
   }
 
   const preloadedItems = useMemo(
-    () => 
+    () =>
       Array.isArray(preloadedData)
         ? preloadedData
         : preloadedData?.page ?? [],
@@ -47,7 +47,11 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
   const preloadedProgressById = useMemo(() => {
     const map = new Map<string, number>();
     for (const item of preloadedItems) {
-      if (item?._id && (item.maxScrollPercent ?? 0) > 0) {
+      if (
+        item?._id &&
+        item?.itemType !== "quiz" &&
+        (item.maxScrollPercent ?? 0) > 0
+      ) {
         map.set(item._id, item.maxScrollPercent ?? 0);
       }
     }
@@ -60,39 +64,43 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
     }
   }
 
-  const rawDisplayResults =
+  const rawDisplayResults = 
     results.length > 0
       ? results
       : isFirstLoad && preloadedItems.length > 0
       ? preloadedItems
       : lastResultsRef.current;
 
-  const displayResults = rawDisplayResults.map((blog: any) => {
-    const incoming = blog.maxScrollPercent ?? 0;
+  const displayResults = rawDisplayResults.map((item: any) => {
+    if (item?.itemType === "quiz") {
+      return item;
+    }
+
+    const incoming = item.maxScrollPercent ?? 0;
 
     if (!isAuthLoading && !isAuthenticated) {
-      knownProgressRef.current.delete(blog._id);
-      return incoming === 0 ? blog : { ...blog, maxScrollPercent: 0 };
+      knownProgressRef.current.delete(item._id);
+      return incoming === 0 ? item : { ...item, maxScrollPercent: 0 };
     }
 
     if (incoming > 0) {
-      knownProgressRef.current.set(blog._id, incoming);
-      return blog;
+      knownProgressRef.current.set(item._id, incoming);
+      return item;
     }
 
     const fallbackProgress = 
-      knownProgressRef.current.get(blog._id) ??
-      preloadedProgressById.get(blog._id) ??
+      knownProgressRef.current.get(item._id) ??
+      preloadedProgressById.get(item._id) ??
       0;
-  
+
     if (isAuthLoading && fallbackProgress > 0) {
       return {
-        ...blog,
+        ...item,
         maxScrollPercent: fallbackProgress,
       };
-    }
+    } 
 
-    return blog;
+    return item;
   });
 
   const hasInitialData = displayResults.length > 0 || preloadedItems.length > 0;
@@ -118,6 +126,9 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
     };
   }, [canLoadMore, loadMore]);
 
+  let articleNumber = 0;
+  let quizNumber = 0;
+
   return (
     <div className="w-full p-2 pb-24">
       <div className="w-full mx-auto">
@@ -134,29 +145,61 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
             <EmptyState
               icon={Library}
               size="sm"
-              description="There are no articles in this series yet."
+              description="There are no items in this series yet."
             />
           </div>
         ) : (
           <>
             <ul className="flex flex-col gap-4">
-              {displayResults.map((blog: any, index: number) => {
-                const scrollPercent = blog.maxScrollPercent ?? 0;
-                const canResume =
-                  !isAuthLoading &&
-                  isAuthenticated &&
-                  !blog.completed &&
+              {displayResults.map((item: any) => {
+                if (item?.itemType === "quiz") {
+                  quizNumber += 1;
+                  const currentQuizNumber = quizNumber;
+
+                  return (
+                    <li
+                      key={`${item.itemType}-${item._id}`}
+                      className="flex flex-col gap-1.5"
+                    >
+                      <div className="flex item-center justify-between px-1">
+                        <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase px-1">
+                          Quiz {currentQuizNumber}
+                        </span>
+                      </div>
+
+                      <QuizCard
+                        title={item.title}
+                        description={item.description}
+                        date={item._creationTime}
+                        questionCount={item.questionCount ?? item.questions?.length ?? 0}
+                        href={`/quizzes/${item._id}`}
+                      />
+                    </li>
+                  );
+                }
+
+                articleNumber += 1;
+                const currentArticleNumber = articleNumber;
+
+                const scrollPercent = item.maxScrollPercent ?? 0;
+                const canResume =   
+                  !isAuthLoading && 
+                  isAuthenticated && 
+                  !item.completed &&
                   scrollPercent > 0 &&
                   scrollPercent !== 100;
 
                 const notStarted = scrollPercent === 0;
                 const completed = scrollPercent === 100;
-                
+
                 return (
-                  <li key={blog._id} className="flex flex-col gap-1.5">
-                    <div className="flex items-center justify-between px-1">
+                  <li
+                    key={`${item.itemType ?? "article"}-${item._id}`}
+                    className="flex flex-col gap-1.5"
+                  >
+                    <div className="flex item-center justify-between px-1">
                       <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase px-1">
-                        Part {index + 1}
+                        Article {currentArticleNumber}
                       </span>
 
                       {notStarted && (
@@ -175,13 +218,15 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                         <div className="gap-1 flex flex-row text-xs font-medium font-semibold tracking-wider text-muted-foreground inline-flex items-center">
                           <span>Started - </span>
                           <Link
-                            href={`/insights/${blog.blogTitleId}`}
+                            href={`/insights/${item.blogTitleId}`}
                             onClick={() => {
-                              setResumeScroll(blog.blogTitleId, scrollPercent);
+                              setResumeScroll(item.blogTitleId, scrollPercent);
                               console.log(
                                 "[resumeScroll:set]",
-                                `resume-scroll:${blog.blogTitleId}`,
-                                window.sessionStorage.getItem(`resume-scroll:${blog.blogTitleId}`)
+                                `resume-scroll:${item.blogTitleId}`,
+                                window.sessionStorage.getItem(
+                                  `resume-scroll:${item.blogTitleId}`
+                                )
                               );
                             }}
                             className="hover:text-blue-600"
@@ -193,24 +238,24 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                     </div>
 
                     <BlogCard
-                      id={blog._id}
-                      blogTitleId={blog.blogTitleId}
-                      imageUrl={blog.imageUrl}
-                      displayName={blog.displayName}
-                      username={blog.username}
-                      title={blog.title}
-                      subtitle={blog.subtitle}
-                      totalViews={blog.totalViews}
-                      likes={blog.likes}
-                      commentCount={blog.commentCount}
-                      date={blog._creationTime}
-                      readTime={blog.readTime}
-                      tags={blog.tags}
+                      id={item._id}
+                      blogTitleId={item.blogTitleId}
+                      imageUrl={item.imageUrl}
+                      displayName={item.displayName}
+                      username={item.username}
+                      title={item.title}
+                      subtitle={item.subtitle}
+                      totalViews={item.totalViews}
+                      likes={item.likes}
+                      commentCount={item.commentCount}
+                      date={item._creationTime}
+                      readTime={item.readTime}
+                      tags={item.tags}
                       variant="compact"
-                      maxScrollPercent={blog.maxScrollPercent}
+                      maxScrollPercent={item.maxScrollPercent}
                     />
                   </li>
-                )
+                );
               })}
             </ul>
 
@@ -225,5 +270,5 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
         )}
       </div>
     </div>
-  );
+  )
 }
