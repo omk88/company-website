@@ -31,7 +31,6 @@ export const createPost = mutation({
     postType: v.union(v.literal("community"), v.literal("team")),
   },
   handler: async (ctx, args) => {
-    const { identity, profile } = await requireActiveUser(ctx);
 
     await claimMarkdownImages(ctx, args.content);
     
@@ -1699,7 +1698,7 @@ export const getStorageUrl = query({
   },
 });
 
-function slugify(text: string): string {
+export function slugify(text: string): string {
   return text
     .toString()
     .toLowerCase()

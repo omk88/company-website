@@ -2,6 +2,7 @@ import { paginationOptsValidator } from "convex/server";
 import { internalQuery, mutation, query, QueryCtx } from "./_generated/server";
 import { v } from "convex/values";
 import { Doc, Id } from "./_generated/dataModel";
+import { slugify } from "./blogs";
 
 export const getSeriesById = query({
   args: { seriesId: v.id("series") },
@@ -477,7 +478,7 @@ export const createSeriesWithItems = mutation({
               prompt: v.string(),
               type: v.union(
                 v.literal("multiple_choice"),
-                v.literal("true_false")
+                v.literal("true_false"),
               ),
               options: v.array(v.string()),
               correctOptionIndex: v.number(),
@@ -490,7 +491,7 @@ export const createSeriesWithItems = mutation({
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
-    if (!identity) throw new Error("Unauthenticated");
+    if (!identity) throw new Error("Unauthenticated.");
 
     const userId = identity.subject;
 
@@ -545,8 +546,24 @@ export const createSeriesWithItems = mutation({
 
     if (args.quizzes && args.quizzes.length > 0) {
       for (const quiz of args.quizzes) {
+        const baseQuizSlug = slugify(quiz.title) || "quiz";
+        let quizSlug = baseQuizSlug;
+
+        while (true) {
+          const existingQuiz = await ctx.db
+            .query("quizzes")
+            .withIndex("by_slug", (q) => q.eq("slug", quizSlug))
+            .first();
+
+          if (!existingQuiz) break;
+
+          const uniqueSuffix = Math.random().toString(36).substring(2, 7);
+          quizSlug = `${baseQuizSlug}-${uniqueSuffix}`;
+        }
+
         const quizId = await ctx.db.insert("quizzes", {
           seriesId,
+          slug: quizSlug,
           title: quiz.title.trim(),
           description: quiz.description.trim(),
           authorId: userId,

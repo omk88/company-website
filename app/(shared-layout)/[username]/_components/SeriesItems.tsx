@@ -172,7 +172,7 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                         description={item.description}
                         date={item._creationTime}
                         questionCount={item.questionCount ?? item.questions?.length ?? 0}
-                        href={`/quizzes/${item._id}`}
+                        slug={item.slug}
                       />
                     </li>
                   );

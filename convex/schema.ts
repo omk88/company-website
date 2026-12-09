@@ -246,10 +246,12 @@ const schema = defineSchema({
   quizzes: defineTable({
     seriesId: v.id("series"),
     title: v.string(),
+    slug: v.optional(v.string()),
     description: v.string(),
     authorId: v.string(),
     order: v.optional(v.number()),
   })
+  .index("by_slug", ["slug"])
   .index("by_series", ["seriesId"])
   .index("by_authorId", ["authorId"]),
 

@@ -7,7 +7,7 @@ interface QuizCardProps {
   description: string;
   date: number;
   questionCount: number;
-  href?: string;
+  slug?: string;
 }
 
 export function QuizCard({
@@ -15,7 +15,7 @@ export function QuizCard({
   description,
   date,
   questionCount,
-  href,
+  slug,
 }: QuizCardProps) {
   const content = (
     <>
@@ -32,8 +32,8 @@ export function QuizCard({
     <div className="group overflow-hidden rounded-xl transition-colors duration-100 bg-zinc-50/80 hover:bg-zinc-100/90 dark:bg-muted/30">
       <div className="flex flex-col gap-2 p-2">
         <div className="flex items-center justify-between p-1 gap-2">
-          {href ? (
-            <Link href={href} className="block hover:no-underline flex-1 min-w-0">
+          {slug ? (
+            <Link href={`/quizzes/${slug}`} className="block hover:no-underline flex-1 min-w-0">
               {content}
             </Link>
           ) : (
