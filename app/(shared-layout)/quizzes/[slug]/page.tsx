@@ -4,6 +4,8 @@ import { cache } from "react";
 import QuizBackArrow from "./_components/QuizBackArrow";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Field, FieldContent, FieldLabel, FieldTitle } from "@/components/ui/field";
+import { Button } from "@/components/ui/button";
+import QuizSubmitButton from "./_components/QuizSubmitButton";
 
 
 interface QuizPageProps {
@@ -55,6 +57,10 @@ export default async function QuizPage({ params }: QuizPageProps) {
                         </RadioGroup>
                     </div>
                 ))}
+            </div>
+            
+            <div className="px-4 mb-8 ml-auto">
+                <QuizSubmitButton />
             </div>
         </div>
     );
