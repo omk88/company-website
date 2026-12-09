@@ -32,7 +32,7 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
         }, 0);
     }, [questions, selectedAnswers]);
 
-    const progress = 
+    const progress =
         questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
     const handleSelectOption = (questionKey: string, value: string) => {
@@ -44,7 +44,8 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
 
     return (
         <div className="flex flex-col pt-16">
-            <div className="relative border-b overflow-hidden">
+            {/* Sticky quiz title header right below the fixed top navbar */}
+            <div className="sticky top-16 z-10 bg-background border-b overflow-hidden">
                 <div className="flex flex-row gap-8 p-2">
                     <QuizBackArrow />
                     <div className="flex flex-col">
@@ -65,6 +66,8 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                     </div>
                 )}
             </div>
+
+            {/* Normal document flow so the browser scrollbar stays in its standard gutter */}
             <div>
                 {questions.map((question, index) => {
                     const questionKey = String(question._id ?? index);
@@ -105,7 +108,7 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                     );
                 })}
             </div>
-            
+
             <div className="px-4 mb-8 ml-auto">
                 <QuizSubmitButton />
             </div>
