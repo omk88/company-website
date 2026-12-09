@@ -72,9 +72,9 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
 
                     return (
                         <div className="flex flex-col p-4 gap-4" key={questionKey}>
-                            <div className="flex">
+                            <div className="flex items-start justify-between gap-4 w-full">
                                 <span className="text-xl font-semibold">{question.prompt}</span>
-                                <span className="m-auto bg-muted rounded-lg px-2 item-center text-zinc-600/70 font-semibold">
+                                <span className="ml-auto shrink-0 bg-muted rounded-lg px-2 py-0.5 text-sm text-zinc-600/70 font-semibold">
                                     1 Point
                                 </span>
                             </div>
