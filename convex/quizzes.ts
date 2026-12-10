@@ -75,7 +75,22 @@ export const submitQuizAttempt = mutation({
         let score = 0;
         let maxScore = 0;
 
-        const gradedAnswers = questions.map((question) => {
+        const answersForDb: {
+            questionId: typeof questions[number]["_id"];
+            selectedOptionIndex: number;
+            isCorrect: boolean;
+            pointsEarned: number;
+        }[] = [];
+
+        const reviewAnswers: {
+            questionId: typeof questions[number]["_id"];
+            selectedOptionIndex: number;
+            correctOptionIndex: number;
+            isCorrect: boolean;
+            pointsEarned: number;
+        }[] = [];
+
+        for (const question of questions) {
             const selectedOptionIndex = submittedMap.get(question._id);
             const questionPoints = question.points ?? 1;
             maxScore += questionPoints;
@@ -86,20 +101,28 @@ export const submitQuizAttempt = mutation({
                 selectedOptionIndex < 0 ||
                 selectedOptionIndex >= question.options.length
             ) {
-                throw new Error(`Invalid option selected for question ${question._id}.`);
+                throw new Error(`Invalid option selected for question ${question._id}`);
             }
 
             const isCorrect = selectedOptionIndex === question.correctOptionIndex;
             const pointsEarned = isCorrect ? questionPoints : 0;
             score += pointsEarned;
 
-            return {
+            answersForDb.push({
                 questionId: question._id,
                 selectedOptionIndex,
                 isCorrect,
                 pointsEarned,
-            };
-        });
+            });
+
+            reviewAnswers.push({
+                questionId: question._id,
+                selectedOptionIndex,
+                correctOptionIndex: question.correctOptionIndex,
+                isCorrect,
+                pointsEarned,
+            });
+        }
 
         const previousAttempts = await ctx.db
             .query("quizAttempts")
@@ -109,7 +132,7 @@ export const submitQuizAttempt = mutation({
             .collect();
 
         const attemptNumber = previousAttempts.length + 1;
-        const percentage =
+        const percentage = 
             maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
         const submittedAt = Date.now();
 
@@ -118,7 +141,7 @@ export const submitQuizAttempt = mutation({
             seriesId: quiz.seriesId,
             userId,
             attemptNumber,
-            answers: gradedAnswers,
+            answers: answersForDb,
             score,
             maxScore,
             percentage,
@@ -132,7 +155,7 @@ export const submitQuizAttempt = mutation({
             maxScore,
             percentage,
             submittedAt,
-            answers: gradedAnswers,
+            answers: reviewAnswers,
         };
     },
 });

@@ -10,11 +10,17 @@ import QuizSubmitButton from "./QuizSubmitButton";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Field, FieldContent, FieldLabel, FieldTitle } from "@/components/ui/field";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 
 interface QuizQuestion {
   _id?: Id<"quizQuestions">;
   prompt: string;
   options: string[];
+  explanation?: string;
   points?: number;
 }
 
@@ -180,7 +186,13 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                   {result.percentage}%
                 </span>
               </div>
-              <Button type="button" size="sm" variant="outline" onClick={handleRetake}>
+              <Button
+                className="cursor-pointer"
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={handleRetake}
+              >
                 Retake
               </Button>
             </div>
@@ -208,6 +220,8 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
             ? gradedByQuestionId.get(String(question._id))
             : undefined;
           const isSubmitted = Boolean(graded);
+          const isWrongAttempt = Boolean(graded && !graded.isCorrect);
+
           const pointLabel =
             (question.points ?? 1) === 1 ? "1 Point" : `${question.points} Points`;
 
@@ -223,14 +237,36 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                 <span className="text-xl font-semibold text-neutral-950 dark:text-neutral-50">
                   {question.prompt}
                 </span>
-                <span
-                  className={cn(
-                    "ml-auto shrink-0 rounded-lg px-2 py-0.5 text-sm font-semibold transition-colors",
-                    pointBadgeClass
+
+                <div className="flex items-center gap-2 ml-auto shrink-0">
+                  {isSubmitted && question.explanation && (
+                    <HoverCard openDelay={100} closeDelay={100}>
+                      <HoverCardTrigger asChild>
+                        <button
+                          type="button"
+                          className="rounded-lg border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        >
+                          Hover for explanation
+                        </button>
+                      </HoverCardTrigger>
+                      <HoverCardContent align="end" className="w-80 text-sm">
+                        <p className="font-semibold mb-1">Why this is correct</p>
+                        <p className="text-muted-foreground leading-relaxed">
+                          {question.explanation}
+                        </p>
+                      </HoverCardContent>
+                    </HoverCard>
                   )}
-                >
-                  {pointLabel}
-                </span>
+
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-lg px-2 py-0.5 text-sm font-semibold transition-colors",
+                      pointBadgeClass
+                    )}
+                  >
+                    {pointLabel}
+                  </span>
+                </div>
               </div>
 
               <RadioGroup
@@ -244,14 +280,21 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                   const optionId = `${questionKey}-option-${optIndex}`;
                   const isSelectedOption =
                     isSubmitted && graded?.selectedOptionIndex === optIndex;
-                  const isCorrectOption =
-                    isSubmitted && graded?.correctOptionIndex === optIndex;
+                  const isCorrectSelectedOption =
+                    isSelectedOption && Boolean(graded?.isCorrect);
                   const isWrongSelectedOption =
-                    isSelectedOption && !graded?.isCorrect;
+                    isSelectedOption && !Boolean(graded?.isCorrect);
+                  const isCorrectAnswerOption =
+                    isSubmitted &&
+                    graded?.correctOptionIndex !== undefined &&
+                    graded.correctOptionIndex === optIndex;
 
-                  const optionFeedbackClass = isCorrectOption
+                  const showGreen = isCorrectSelectedOption || isCorrectAnswerOption;
+                  const showRed = isWrongSelectedOption && !isCorrectAnswerOption;
+
+                  const optionFeedbackClass = showGreen
                     ? "!border-emerald-500/70 !bg-emerald-500/15 text-foreground"
-                    : isWrongSelectedOption
+                    : showRed
                       ? "!border-red-500/70 !bg-red-500/15 text-foreground"
                       : "";
 
@@ -266,7 +309,10 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                         optionFeedbackClass
                       )}
                     >
-                      <Field orientation="horizontal">
+                      <Field
+                        orientation="horizontal"
+                        className={cn("transition-colors", optionFeedbackClass)}
+                      >
                         <FieldContent>
                           <div className="flex items-center justify-between gap-2">
                             <FieldTitle className="text-lg">{option}</FieldTitle>
@@ -275,7 +321,7 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                                 <span
                                   className={cn(
                                     "text-xs font-semibold",
-                                    graded?.isCorrect
+                                    isCorrectSelectedOption
                                       ? "text-emerald-700 dark:text-emerald-400"
                                       : "text-red-700 dark:text-red-400"
                                   )}
@@ -283,9 +329,9 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                                   Your answer
                                 </span>
                               )}
-                              {isCorrectOption && (
+                              {isCorrectAnswerOption && (
                                 <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                                  Correct answer
+                                  {isWrongAttempt ? "Correct answer" : "Correct"}
                                 </span>
                               )}
                             </div>
