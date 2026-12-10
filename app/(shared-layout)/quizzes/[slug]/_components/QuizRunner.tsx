@@ -1,18 +1,23 @@
 "use client";
 
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { useMutation } from "convex/react";
 import { useMemo, useState } from "react";
 import QuizBackArrow from "./QuizBackArrow";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Button } from "@/components/ui/button";
 import { Field, FieldContent, FieldLabel, FieldTitle } from "@/components/ui/field";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import QuizSubmitButton from "./QuizSubmitButton";
 
 interface QuizQuestion {
-    _id?: string;
+    _id?: Id<"quizQuestions">;
     prompt: string;
     options: string[];
 }
 
 interface QuizData {
+    _id?: Id<"quizzes">;
     title?: string;
     questions?: QuizQuestion[];
 }
@@ -21,9 +26,22 @@ interface QuizRunnerProps {
     quizData: QuizData | null;
 }
 
+interface AttemptResult {
+    attemptId: Id<"quizAttempts">;
+    attemptNumber: number;
+    score: number;
+    maxScore: number;
+    percentage: number;
+}
+
 export default function QuizRunner({ quizData }: QuizRunnerProps) {
     const questions = quizData?.questions ?? [];
+    const submitAttempt = useMutation(api.quizzes.submitQuizAttempt);
+
     const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [errorMessage, setErrorMessage] = useState<string | null>(null);
+    const [result, setResult] = useState<AttemptResult | null>(null);
 
     const answeredCount = useMemo(() => {
         return questions.reduce((count, question, index) => {
@@ -35,16 +53,72 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
     const progress =
         questions.length > 0 ? Math.round((answeredCount / questions.length) * 100) : 0;
 
+    const allAnswered = questions.length > 0 && answeredCount === questions.length;
+
     const handleSelectOption = (questionKey: string, value: string) => {
+        setErrorMessage(null);
         setSelectedAnswers((prev) => ({
             ...prev,
             [questionKey]: value,
         }));
     };
 
+    const handleSubmit = async () => {
+        if (!quizData?._id) {
+            setErrorMessage("Quiz ID is missing.");
+            return;
+        }
+
+        if (!allAnswered) {
+            setErrorMessage("Please answer every question before submitting.");
+            return;
+        }
+
+        const formattedAnswers = questions
+            .filter((q): q is QuizQuestion & { _id: Id<"quizQuestions"> } => Boolean(q._id))
+            .map((question) => ({
+                questionId: question._id,
+                selectedOptionIndex: Number(selectedAnswers[String(question._id)]),
+            }));
+
+        if (formattedAnswers.length !== questions.length) {
+            setErrorMessage("Some questions are missing IDs and cannot be submitted.");
+            return;
+        }
+
+        setIsSubmitting(true);
+        setErrorMessage(null);
+
+        try {
+            const attempt = await submitAttempt({
+                quizId: quizData._id,
+                answers: formattedAnswers,
+            });
+
+            setResult({
+                attemptId: attempt.attemptId,
+                attemptNumber: attempt.attemptNumber,
+                score: attempt.score,
+                maxScore: attempt.maxScore,
+                percentage: attempt.percentage,
+            });
+        } catch (err) {
+            setErrorMessage(
+                err instanceof Error ? err.message : "Failed to submit quiz attempt."
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
+    };
+
+    const handleRetake = () => {
+        setSelectedAnswers({});
+        setResult(null);
+        setErrorMessage(null);
+    };
+
     return (
         <div className="flex flex-col pt-16">
-            {/* Sticky quiz title header right below the fixed top navbar */}
             <div className="sticky top-16 z-10 bg-background border-b overflow-hidden">
                 <div className="flex flex-row gap-8 p-2">
                     <QuizBackArrow />
@@ -59,7 +133,7 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                         aria-hidden="true"
                         className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] w-full bg-transparent overflow-hidden"
                     >
-                        <div
+                        <div 
                             className="h-full bg-zinc-500/70 transition-all duration-300"
                             style={{ width: `${progress}%` }}
                         />
@@ -67,7 +141,22 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                 )}
             </div>
 
-            {/* Normal document flow so the browser scrollbar stays in its standard gutter */}
+            {result && (
+                <div className="mx-4 mt-4 flex items-center justify-between gap-4 rounded-lg border bg-muted/40 p-4">
+                    <div className="flex flex-col gap-1">
+                        <span className="text-base font-semibold">
+                            Attempt #{result.attemptNumber} submitted
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                            Score: {result.score} / {result.maxScore} ({result.percentage}%)
+                        </span>
+                    </div>
+                    <Button type="button" variant="outline" onClick={handleRetake}>
+                        Retake Quiz
+                    </Button>
+                </div>
+            )}
+
             <div>
                 {questions.map((question, index) => {
                     const questionKey = String(question._id ?? index);
@@ -84,6 +173,7 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                             <RadioGroup
                                 value={currentValue}
                                 onValueChange={(value) => handleSelectOption(questionKey, value)}
+                                disabled={Boolean(result) || isSubmitting}
                                 className="gap-2"
                             >
                                 {question.options.map((option, optIndex) => {
@@ -109,9 +199,19 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                 })}
             </div>
 
-            <div className="px-4 mb-8 ml-auto">
-                <QuizSubmitButton />
-            </div>
+            {errorMessage && (
+                <p className="px-4 pb-2 text-sm text-destructive">{errorMessage}</p>
+            )}
+
+            {!result && (
+                <div className="px-4 mb-8 ml-auto">
+                    <QuizSubmitButton
+                        isSubmitting={isSubmitting}
+                        disabled={!allAnswered || questions.length === 0}
+                        onClick={handleSubmit}
+                    />
+                </div>
+            )}
         </div>
     );
 }
