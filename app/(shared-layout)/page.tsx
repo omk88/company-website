@@ -71,7 +71,7 @@ export default function Home() {
 
         <section className="relative w-full overflow-hidden z-0">
           <Image
-            src="/robot.svg"
+            src="/robot2.svg"
             alt=""
             aria-hidden="true"
             fill
