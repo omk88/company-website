@@ -1,5 +1,5 @@
 import { v } from "convex/values";
-import { query } from "./_generated/server";
+import { mutation, query } from "./_generated/server";
 
 export const getQuizBySlug = query({
     args: {
@@ -23,6 +23,116 @@ export const getQuizBySlug = query({
         return {
             ...quiz,
             questions,
+        };
+    },
+});
+
+export const submitQuizAttempt = mutation({
+    args: {
+        quizId: v.id("quizzes"),
+        answers: v.array(
+            v.object({
+                questionId: v.id("quizQuestions"),
+                selectedOptionIndex: v.number(),
+            })
+        ),
+    },
+    handler: async (ctx, args) => {
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) {
+            throw new Error("Unauthenticated.");
+        }
+
+        const userId = identity.subject;
+
+        const quiz = await ctx.db.get(args.quizId);
+        if (!quiz) {
+            throw new Error("Quiz not found.");
+        }
+
+        const questions = await ctx.db
+            .query("quizQuestions")
+            .withIndex("by_quiz_and_order", (q) => q.eq("quizId", args.quizId))
+            .collect();
+
+        if (questions.length === 0) {
+            throw new Error("This quiz has no questions.");
+        }
+
+        const submittedMap = new Map<string, number>();
+
+        for (const answer of args.answers) {
+            if (submittedMap.has(answer.questionId)) {
+                throw new Error(`Duplicate answer for question ${answer.questionId}.`);
+            }
+            submittedMap.set(answer.questionId, answer.selectedOptionIndex);
+        }
+
+        if (submittedMap.size !== questions.length) {
+            throw new Error("Please answer all questions before submitting.");
+        }
+
+        let score = 0;
+        let maxScore = 0;
+
+        const gradedAnswers = questions.map((question) => {
+            const selectedOptionIndex = submittedMap.get(question._id);
+            const questionPoints = question.points ?? 1;
+            maxScore += questionPoints;
+
+            if (
+                selectedOptionIndex === undefined || 
+                !Number.isInteger(selectedOptionIndex) ||
+                selectedOptionIndex < 0 ||
+                selectedOptionIndex >= question.options.length
+            ) {
+                throw new Error(`Invalid option selected for question ${question._id}.`);
+            }
+
+            const isCorrect = selectedOptionIndex === question.correctOptionIndex;
+            const pointsEarned = isCorrect ? questionPoints : 0;
+            score += pointsEarned;
+
+            return {
+                questionId: question._id,
+                selectedOptionIndex,
+                isCorrect,
+                pointsEarned,
+            };
+        });
+
+        const previousAttempts = await ctx.db
+            .query("quizAttempts")
+            .withIndex("by_user_and_quiz", (q) => 
+                q.eq("userId", userId).eq("quizId", args.quizId)
+            )
+            .collect();
+
+        const attemptNumber = previousAttempts.length + 1;
+        const percentage =
+            maxScore > 0 ? Math.round((score / maxScore) * 100) : 0;
+        const submittedAt = Date.now();
+
+        const attemptId = await ctx.db.insert("quizAttempts", {
+            quizId: args.quizId,
+            seriesId: quiz.seriesId,
+            userId,
+            attemptNumber,
+            answers: gradedAnswers,
+            score,
+            maxScore,
+            percentage,
+            submittedAt,
+        });
+
+        return {
+            attemptId,
+            attemptNumber,
+            score,
+            maxScore,
+            percentage,
+            submittedAt,
+            answers: gradedAnswers,
         };
     },
 });

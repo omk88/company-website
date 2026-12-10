@@ -270,6 +270,28 @@ const schema = defineSchema({
   }) 
     .index("by_quiz_and_order", ["quizId", "order"]),
 
+  quizAttempts: defineTable({
+    quizId: v.id("quizzes"),
+    seriesId: v.optional(v.id("series")),
+    userId: v.string(),
+    attemptNumber: v.number(),
+    answers: v.array(
+      v.object({
+        questionId: v.id("quizQuestions"),
+        selectedOptionIndex: v.number(),
+        isCorrect: v.boolean(),
+        pointsEarned: v.number(),
+      })
+    ),
+    score: v.number(),
+    maxScore: v.number(),
+    percentage: v.number(),
+    submittedAt: v.number(),
+  })
+    .index("by_user_and_quiz", ["userId", "quizId"])
+    .index("by_quiz", ["quizId"])
+    .index("by_user", ["userId"]),
+
   commentVotes: defineTable({
     userId: v.string(),
     commentId: v.id("comments"),
