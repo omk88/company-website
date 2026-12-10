@@ -5,6 +5,7 @@ import OurValues from "@/components/web/OurValues";
 import { cn } from "@/lib/utils";
 import { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 
 export const metadata: Metadata = {
   title: "About",
@@ -35,19 +36,35 @@ export default function About() {
           </div>
         </section>
 
-        <section 
+        <section
           className={cn(
-            "w-screen relative left-1/2 -translate-x-1/2 py-16 md:py-20 px-4 sm:px-8 lg:px-12 flex flex-col items-center",
+            "w-screen relative left-1/2 -translate-x-1/2 py-16 md:py-20 px-4 sm:px-8 lg:px-12 flex flex-col items-center overflow-hidden",
             "border-y border-neutral-200/80 dark:border-neutral-800/80",
             "text-neutral-600 dark:text-neutral-400",
-            "bg-white dark:bg-neutral-950 bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#262626_1px,transparent_1px)]",
-            "[background-size:16px_16px]"
+            "bg-white dark:bg-neutral-950"
           )}
         >
-          <div className="max-w-4xl mx-auto w-full flex flex-col items-center text-center">
+          <Image
+            src="/tower.svg"
+            alt=""
+            aria-hidden="true"
+            fill
+            className="object-cover object-center pointer-events-none select-none z-0 opacity-20 dark:opacity-15"
+          />
+
+          <div
+            aria-hidden="true"
+            className={cn(
+              "absolute inset-0 pointer-events-none z-[1]",
+              "bg-[radial-gradient(#e5e7eb_1px,transparent_1px)] dark:bg-[radial-gradient(#262626_1px,transparent_1px)]",
+              "[background-size:16px_16px]"
+            )}
+          />
+
+          <div className="relative z-10 max-w-4xl mx-auto w-full flex flex-col items-center text-center">
             <h2
               className={cn(
-                "pb-4 text-2xl sm:text-3xl md:text-4xl", 
+                "pb-4 text-2xl sm:text-3xl md:text-4xl",
                 "font-semibold tracking-tight text-foreground",
                 "leading-tight max-w-3xl"
               )}
