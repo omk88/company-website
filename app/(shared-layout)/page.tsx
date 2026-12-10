@@ -10,7 +10,7 @@ import HeroVisionSection from './_components/HeroVisionSection';
 import { FaXTwitter } from 'react-icons/fa6';
 import { AiOutlineInstagram } from 'react-icons/ai';
 import { RxLinkedinLogo } from 'react-icons/rx';
-import Image from "next/image";
+import Image from 'next/image';
 import { ThemePickerWidget } from './_components/ThemePickerWidget';
 
 const spaceGrotesk = Space_Grotesk({
@@ -21,11 +21,9 @@ const spaceGrotesk = Space_Grotesk({
 export default function Home() {
   return (
     <div className="pt-10 md:pt-16 w-full relative bg-neutral-50 dark:bg-neutral-950 min-h-screen text-foreground antialiased isolate flex flex-col">
-
       <div className="mx-auto w-full flex-1">
-        
-        <section 
-          style={{ backgroundColor: 'var(--accent-bg-active)' }} 
+        <section
+          style={{ backgroundColor: 'var(--accent-bg-active)' }}
           className="w-full flex flex-col justify-between relative z-10 shadow-xs"
         >
           <div className="w-full px-4 sm:px-4 my-auto">
@@ -33,7 +31,7 @@ export default function Home() {
               <div className="p-8 items-center">
                 <div className="flex flex-col items-center text-center gap-4 isolate">
                   <div className="w-full isolate">
-                    <h1 className={cn(spaceGrotesk.className, "text-4xl md:text-7xl font-semibold tracking-tight leading-[1.15]")}>
+                    <h1 className={cn(spaceGrotesk.className, 'text-4xl md:text-7xl font-semibold tracking-tight leading-[1.15]')}>
                       <TypewriterEffect />
                     </h1>
                   </div>
@@ -43,14 +41,15 @@ export default function Home() {
                   </p>
 
                   <div className="flex flex-wrap items-center gap-3 pt-1 isolate">
-                    <Link 
-                      href="/solutions" 
+                    <Link
+                      href="/solutions"
                       style={{ backgroundColor: 'var(--accent-primary-active)' }}
                       className="group px-4.5 py-2.5 font-medium text-xs sm:text-sm rounded-lg transition-all duration-100 hover:opacity-90 active:scale-[0.98] inline-flex items-center gap-2 text-white"
                     >
                       <span>See our solutions</span>
                     </Link>
                   </div>
+
                   <div className="px-8 sm:px-12 mt-4 flex items-center justify-center text-xs text-neutral-500">
                     <div className="flex items-center gap-4">
                       <Link href="https://x.com/TaQtiQ_tech" target="_blank" rel="noopener noreferrer" aria-label="X">
@@ -70,45 +69,56 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="bg-white dark:bg-neutral-950 w-full flex flex-col gap-20 relative z-0">
-          <HeroVisionSection spaceGroteskClassName={spaceGrotesk.className} />
+        <section className="relative w-full overflow-hidden z-0">
+          <Image
+            src="/robot.svg"
+            alt=""
+            aria-hidden="true"
+            fill
+            quality={85}
+            className="object-cover object-center pointer-events-none select-none z-0"
+          />
 
-          <div>
-            <VisionCards />
-          </div>
+          <div className="relative z-10 flex flex-col gap-20 pt-16 pb-10">
+            <HeroVisionSection spaceGroteskClassName={spaceGrotesk.className} />
 
-          <div className='mb-10'>
-            <TrustedToolsSection />
+            <div>
+              <VisionCards />
+            </div>
+
+            <div>
+              <TrustedToolsSection />
+            </div>
           </div>
         </section>
 
-        <section 
-          style={{ backgroundColor: 'var(--accent-bg-active)' }} 
+        <section
+          style={{ backgroundColor: 'var(--accent-bg-active)' }}
           className="shadow-xs w-full py-20 md:py-28 flex flex-col items-center"
         >
           <div className="flex flex-col items-center text-center gap-4 px-4">
             <h2
               className={cn(
                 spaceGrotesk.className,
-                "text-4xl md:text-6xl", 
-                "font-semibold", 
-                "tracking-tight", 
-                "text-foreground",
-                "dark:text-white",
-                "leading-tight",
-                "max-w-3xl"
+                'text-4xl md:text-6xl',
+                'font-semibold',
+                'tracking-tight',
+                'text-foreground',
+                'dark:text-white',
+                'leading-tight',
+                'max-w-3xl'
               )}
             >
               Designed for Global Reach, built for Zero Latency
             </h2>
-            
+
             <p style={{ color: 'var(--accent-text-1-active)' }} className="text-xl leading-relaxed max-w-md font-normal">
               Solutions that are truly boundless.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1 isolate">
-              <Link 
-                href="/insights" 
+              <Link
+                href="/insights"
                 style={{ backgroundColor: 'var(--accent-primary-active)' }}
                 className="group px-4.5 py-2.5 font-medium text-xs sm:text-sm rounded-lg transition-all duration-100 hover:opacity-90 active:scale-[0.98] inline-flex items-center gap-2 text-white"
               >
@@ -120,36 +130,36 @@ export default function Home() {
           <div className="w-full mt-12">
             <GlobalReachMap />
           </div>
-        </section>    
+        </section>
 
-        <section className='mt-12 mb-12 px-12'>
+        <section className="mt-12 mb-12 px-12">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
             <div className="flex flex-col text-left gap-4">
               <h2
                 className={cn(
                   spaceGrotesk.className,
-                  "text-4xl md:text-6xl", 
-                  "font-semibold", 
-                  "tracking-tight", 
-                  "text-foreground",
-                  "leading-tight",
-                  "max-w-3xl"
+                  'text-4xl md:text-6xl',
+                  'font-semibold',
+                  'tracking-tight',
+                  'text-foreground',
+                  'leading-tight',
+                  'max-w-3xl'
                 )}
               >
                 What is TaQtiQ?
               </h2>
               <p className="text-xl leading-relaxed font-normal">
-                TaQtiQ is a London-based software development firm. We focus on driving progress within the technology sector with our innovative approach to problem solving. 
+                TaQtiQ is a London-based software development firm. We focus on driving progress within the technology sector with our innovative approach to problem solving.
               </p>
               <p className="text-xl leading-relaxed font-normal">
                 At TaQtiQ, we want to challenge existing thinking and open new possibilities for Britain and the world through software.
               </p>
             </div>
-            
+
             <div className="relative w-full h-[350px] md:h-[400px]">
-              <Image 
-                src="/london-skyline.jpg" 
-                alt="London Skyline" 
+              <Image
+                src="/london-skyline.jpg"
+                alt="London Skyline"
                 fill
                 quality={90}
                 className="rounded-2xl object-cover"
