@@ -159,3 +159,48 @@ export const submitQuizAttempt = mutation({
         };
     },
 });
+
+export const getUserQuizAttempts = query({
+    args: {
+        quizId: v.id("quizzes"),
+    },
+    handler: async (ctx, args) => {
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) {
+            return [];
+        }
+
+        const questions = await ctx.db
+            .query("quizQuestions")
+            .withIndex("by_quiz_and_order", (q) => q.eq("quizId", args.quizId))
+            .collect();
+
+        const correctIndexByQuestionId = new Map<string, number>();
+        for (const q of questions) {
+            correctIndexByQuestionId.set(String(q._id), q.correctOptionIndex);
+        }
+
+        const attempts = await ctx.db
+            .query("quizAttempts")
+            .withIndex("by_user_and_quiz", (q) =>
+                q.eq("userId", identity.subject).eq("quizId", args.quizId)
+            )
+            .collect();
+
+        attempts.sort((a, b) => a.attemptNumber - b.attemptNumber);
+
+        return attempts.map((attempt) => ({
+            attemptId: attempt._id,
+            attemptNumber: attempt.attemptNumber,
+            score: attempt.score,
+            maxScore: attempt.maxScore,
+            percentage: attempt.percentage,
+            submittedAt: attempt.submittedAt,
+            answers: attempt.answers.map((ans) => ({
+                ...ans,
+                correctOptionIndex:
+                    correctIndexByQuestionId.get(String(ans.questionId)) ?? 0,
+            })),
+        }));
+    },
+});
