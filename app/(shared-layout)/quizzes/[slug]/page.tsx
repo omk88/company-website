@@ -3,6 +3,7 @@ import { fetchQuery } from "convex/nextjs";
 import { cache } from "react";
 import QuizRunner from "./_components/QuizRunner";
 
+
 interface QuizPageProps {
     params: Promise<{ slug: string }>;
 }
@@ -15,5 +16,5 @@ export default async function QuizPage({ params }: QuizPageProps) {
     const { slug } = await params;
     const quizData = await getQuizData(slug);
 
-    return <QuizRunner quizData={quizData} />
+    return <QuizRunner quizData={quizData} />;
 }
