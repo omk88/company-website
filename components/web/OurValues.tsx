@@ -2,7 +2,8 @@
 
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
-import { Crosshair, Eye, Handshake, Heart, Lightbulb } from "lucide-react";
+import { Crosshair, Eye, Handshake, Lightbulb } from "lucide-react";
+import Image from "next/image";
 
 const values = [
   {
@@ -62,6 +63,15 @@ export default function ValuesSection() {
         "bg-background text-foreground"
       )}
     >
+
+      <Image
+        src="/rocket.svg"
+        alt=""
+        aria-hidden="true"
+        fill
+        className="object-cover object-center pointer-events-none select-none z-0 opacity-20 dark:opacity-15"
+      />
+
       <div 
         className={cn(
           "absolute inset-0 pointer-events-none opacity-40 dark:opacity-30",

@@ -57,7 +57,6 @@ export function QuizCard({
     </>
   );
 
-
   return (
     <div className={`relative group overflow-hidden rounded-xl transition-colors duration-100 ${cardSurfaceClasses}`}>
       <div className="flex flex-col gap-2 p-2">
