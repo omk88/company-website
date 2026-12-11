@@ -1,6 +1,7 @@
-import { Badge } from "@/components/ui/badge";
-import { formatSmartDate } from "@/components/web/ProfileHoverCard";
 import Link from "next/link";
+import { Badge } from "../ui/badge";
+import { Progress } from "../ui/progress";
+import { formatSmartDate } from "@/components/web/ProfileHoverCard";
 
 interface QuizCardProps {
   title: string;
@@ -8,6 +9,7 @@ interface QuizCardProps {
   date: number;
   questionCount: number;
   slug?: string;
+  bestAttemptResult?: number;
 }
 
 export function QuizCard({
@@ -16,7 +18,34 @@ export function QuizCard({
   date,
   questionCount,
   slug,
+  bestAttemptResult = 0,
 }: QuizCardProps) {
+  const clampedScore = Math.max(0, Math.min(100, bestAttemptResult));
+
+  const status =
+    clampedScore <= 0
+      ? "unattempted"
+      : clampedScore < 50
+        ? "lowResult"
+        : clampedScore < 80
+          ? "mediumResult"
+          : "highResult";
+
+
+  const cardSurfaceClasses = {
+    unattempted: "bg-zinc-50/80 hover:bg-zinc-100/90 dark:bg-muted/30",
+    lowResult: "bg-red-50/75 hover:bg-red-100/80 dark:bg-red-950/25 dark:hover:bg-amber-950/35",
+    mediumResult: "bg-amber-50/75 hover:bg-amber-100/80 dark:bg-amber-950/25 dark:hover:bg-amber-950/35",
+    highResult: "bg-emerald-50/75 hover:bg-emerald-100/80 dark:bg-emerald-950/25 dark:hover:bg-emerald-950/35",
+  }[status];
+
+  const progressTrackAndBarClasses = {
+    unattempted: "",
+    lowResult: "bg-red-200/60 dark:bg-red-900/40 [&>div]:bg-red-500 dark:[&>div]:bg-red-400",
+    mediumResult: "bg-amber-200/60 dark:bg-amber-900/40 [&>div]:bg-amber-500 dark:[&>div]:bg-amber-400",
+    highResult: "bg-emerald-200/60 dark:bg-emerald-900/40 [&>div]:bg-emerald-500 dark:[&>div]:bg-emerald-400",
+  }[status];
+
   const content = (
     <>
       <h3 className="leading-tight text-lg md:text-sm font-bold tracking-tight line-clamp-1 text-foreground transition-colors group-hover:text-blue-600">
@@ -28,8 +57,9 @@ export function QuizCard({
     </>
   );
 
+
   return (
-    <div className="group overflow-hidden rounded-xl transition-colors duration-100 bg-zinc-50/80 hover:bg-zinc-100/90 dark:bg-muted/30">
+    <div className={`relative group overflow-hidden rounded-xl transition-colors duration-100 ${cardSurfaceClasses}`}>
       <div className="flex flex-col gap-2 p-2">
         <div className="flex items-center justify-between p-1 gap-2">
           {slug ? (
@@ -62,6 +92,13 @@ export function QuizCard({
           </div>
         </div>
       </div>
+
+      {status !== "unattempted" && (
+        <Progress 
+          value={clampedScore}
+          className={`pointer-events-none absolute bottom-0 left-0 right-0 h-1 w-full rounded-none ${progressTrackAndBarClasses}`}
+        />
+      )}
     </div>
   );
 }

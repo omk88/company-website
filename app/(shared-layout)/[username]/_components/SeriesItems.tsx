@@ -173,6 +173,7 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                         date={item._creationTime}
                         questionCount={item.questionCount ?? item.questions?.length ?? 0}
                         slug={item.slug}
+                        bestAttemptResult={50}
                       />
                     </li>
                   );
