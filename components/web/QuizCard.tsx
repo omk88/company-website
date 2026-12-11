@@ -9,7 +9,7 @@ interface QuizCardProps {
   date: number;
   questionCount: number;
   slug?: string;
-  bestAttemptResult?: number;
+  bestAttemptResult?: number | null;
 }
 
 export function QuizCard({
@@ -18,18 +18,21 @@ export function QuizCard({
   date,
   questionCount,
   slug,
-  bestAttemptResult = 0,
+  bestAttemptResult,
 }: QuizCardProps) {
-  const clampedScore = Math.max(0, Math.min(100, bestAttemptResult));
 
-  const status =
-    clampedScore <= 0
-      ? "unattempted"
-      : clampedScore < 50
-        ? "lowResult"
-        : clampedScore < 80
-          ? "mediumResult"
-          : "highResult";
+  const hasAttempted = bestAttemptResult !== null && bestAttemptResult !== undefined;
+  const clampedScore = hasAttempted
+    ? Math.max(0, Math.min(100, bestAttemptResult))
+    : 0;
+
+  const status = !hasAttempted
+    ? "unattempted"
+    : clampedScore < 50
+      ? "lowResult"
+      : clampedScore < 80
+        ? "mediumResult"
+        : "highResult";
 
 
   const cardSurfaceClasses = {

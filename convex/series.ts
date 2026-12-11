@@ -728,7 +728,7 @@ export const getPaginatedSeriesItemsBySlug = query({
     if (readerKey) {
       purchase = await ctx.db
         .query("purchases")
-        .withIndex("by_user_and_series", (q) =>
+        .withIndex("by_user_and_series", (q) => 
           q.eq("userId", readerKey).eq("seriesId", series._id)
         )
         .first();
@@ -755,10 +755,27 @@ export const getPaginatedSeriesItemsBySlug = query({
             .withIndex("by_quiz_and_order", (q) => q.eq("quizId", quiz._id))
             .collect();
 
+          let bestAttemptResult: number | null = null;
+          if (readerKey) {
+            const attempts = await ctx.db
+              .query("quizAttempts")
+              .withIndex("by_user_and_quiz", (q) =>
+                q.eq("userId", readerKey).eq("quizId", quiz._id)
+              )
+              .collect();
+
+              if (attempts.length > 0) {
+                bestAttemptResult = Math.max(
+                  ...attempts.map((attempt) => attempt.percentage)
+                );
+              }
+          }
+
           return {
             ...quiz,
             itemType: "quiz" as const,
             questionCount: questions.length,
+            bestAttemptResult,
             order: item.order,
           };
         }
@@ -773,7 +790,7 @@ export const getPaginatedSeriesItemsBySlug = query({
           const progress = await ctx.db
             .query("articleProgress")
             .withIndex("by_reader_and_blog", (q) =>
-              q.eq("readerKey", readerKey!).eq("blogId", blog._id)
+              q.eq("readerKey", readerKey).eq("blogId", blog._id)
             )
             .unique();
 
@@ -800,7 +817,7 @@ export const getPaginatedSeriesItemsBySlug = query({
         isAuthor,
         hasPurchased,
         hasAccess,
-        purchaseStatus: purchase?.status ?? null,
+        purchasedStatus: purchase?.status ?? null,
       },
     };
   },
