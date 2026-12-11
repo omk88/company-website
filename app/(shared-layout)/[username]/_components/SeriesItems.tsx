@@ -174,6 +174,7 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                         questionCount={item.questionCount ?? item.questions?.length ?? 0}
                         slug={item.slug}
                         bestAttemptResult={item.bestAttemptResult}
+                        bestCorrectCount={item.bestCorrectCount}
                       />
                     </li>
                   );

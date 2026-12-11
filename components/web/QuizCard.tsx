@@ -10,6 +10,7 @@ interface QuizCardProps {
   questionCount: number;
   slug?: string;
   bestAttemptResult?: number | null;
+  bestCorrectCount?: number | null;
 }
 
 export function QuizCard({
@@ -19,6 +20,7 @@ export function QuizCard({
   questionCount,
   slug,
   bestAttemptResult,
+  bestCorrectCount,
 }: QuizCardProps) {
 
   const hasAttempted = bestAttemptResult !== null && bestAttemptResult !== undefined;
@@ -49,14 +51,38 @@ export function QuizCard({
     highResult: "bg-emerald-200/60 dark:bg-emerald-900/40 [&>div]:bg-emerald-500 dark:[&>div]:bg-emerald-400",
   }[status];
 
+  const progressTrackAndBarTextClasses = {
+    unattempted: "",
+    lowResult: "text-red-600 dark:text-red-900 text-red-500 dark:text-red-400",
+    mediumResult: "text-amber-600 dark:text-amber-900 text-amber-500 dark:text-amber-400",
+    highResult: "text-emerald-600 dark:text-emerald-900 text-emerald-500 dark:text-emerald-400",
+  }[status];
+
+  const progressTrackAndBarTextClasses2 = {
+    unattempted: "",
+    lowResult: "text-red-600/80 dark:text-red-900/80 text-red-500/80 dark:text-red-400/80",
+    mediumResult: "text-amber-600/80 dark:text-amber-900/80 text-amber-500/80 dark:text-amber-400/80",
+    highResult: "text-emerald-600/80 dark:text-emerald-900/80 text-emerald-500/80 dark:text-emerald-400/80",
+  }[status];
+
   const content = (
     <>
-      <h3 className="leading-tight text-lg md:text-sm font-bold tracking-tight line-clamp-1 text-foreground transition-colors group-hover:text-blue-600">
-        {title}
-      </h3>
-      <p className="leading-tight text-zinc-600 dark:text-zinc-400 line-clamp-2 text-base md:text-xs mt-0.5">
-        {description}
-      </p>
+      <div className="flex flex-row">
+        <h3 className="leading-tight text-lg md:text-sm font-bold tracking-tight line-clamp-1 text-foreground transition-colors group-hover:text-blue-600">
+          {title}
+        </h3>
+        <p className={`text-lg md:text-sm ml-auto ${progressTrackAndBarTextClasses}`}>
+          {clampedScore}%
+        </p>
+      </div>
+      <div className="flex flex-row">
+        <p className="leading-tight text-zinc-600 dark:text-zinc-400 line-clamp-2 text-base md:text-xs mt-0.5">
+          {description}
+        </p>
+        <p className={`text-base md:text-xs ml-auto ${progressTrackAndBarTextClasses2}`}>
+          {bestCorrectCount}/{questionCount}
+        </p>
+      </div>
     </>
   );
 
