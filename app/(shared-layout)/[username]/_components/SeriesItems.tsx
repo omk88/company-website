@@ -156,6 +156,12 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                   quizNumber += 1;
                   const currentQuizNumber = quizNumber;
 
+                  const hasAttempted =
+                    !isAuthLoading && 
+                    isAuthenticated && 
+                    item.bestAttemptResult !== null &&
+                    item.bestAttemptResult !== undefined;
+
                   return (
                     <li
                       key={`${item.itemType}-${item._id}`}
@@ -165,9 +171,19 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                         <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase px-1">
                           Quiz {currentQuizNumber}
                         </span>
+
+                        {!hasAttempted ? (
+                          <div className="gap-1 flex flex-row text-xs font-medium font-semibold tracking-wider text-muted-foreground inline-flex items-center">
+                            <span>Not Started</span>
+                          </div>
+                        ) : (
+                          <div className="gap-1 flex flex-row text-xs font-medium font-semibold tracking-wider text-muted-foreground inline-flex items-center">
+                            <span>Completed</span>
+                          </div>
+                        )}
                       </div>
 
-                      <QuizCard
+                      <QuizCard 
                         title={item.title}
                         description={item.description}
                         date={item._creationTime}
