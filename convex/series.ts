@@ -715,7 +715,7 @@ export const getPaginatedSeriesItemsBySlug = query({
         continueCursor: "",
         access: {
           isAuthor: false,
-          hasPurchased: false,
+          hasPurchase: false,
           hasAccess: false,
           purchasedStatus: null as "pending" | "completed" | null,
         },
@@ -728,7 +728,7 @@ export const getPaginatedSeriesItemsBySlug = query({
     if (readerKey) {
       purchase = await ctx.db
         .query("purchases")
-        .withIndex("by_user_and_series", (q) => 
+        .withIndex("by_user_and_series", (q) =>
           q.eq("userId", readerKey).eq("seriesId", series._id)
         )
         .first();
@@ -756,19 +756,29 @@ export const getPaginatedSeriesItemsBySlug = query({
             .collect();
 
           let bestAttemptResult: number | null = null;
+          let bestCorrectCount: number | null = null;
+
           if (readerKey) {
             const attempts = await ctx.db
               .query("quizAttempts")
-              .withIndex("by_user_and_quiz", (q) =>
+              .withIndex("by_user_and_quiz", (q) => 
                 q.eq("userId", readerKey).eq("quizId", quiz._id)
               )
               .collect();
 
-              if (attempts.length > 0) {
-                bestAttemptResult = Math.max(
-                  ...attempts.map((attempt) => attempt.percentage)
-                );
-              }
+            if (attempts.length > 0) {
+              const bestAttempt = attempts.reduce((best, current) => {
+                if (current.percentage !== best.percentage) {
+                  return current.percentage > best.percentage ? current : best;
+                }
+                return current.score > best.score ? current : best;
+              });
+
+              bestAttemptResult = bestAttempt.percentage;
+              bestCorrectCount = bestAttempt.answers.filter(
+                (answer) => answer.isCorrect
+              ).length;
+            }
           }
 
           return {
@@ -776,6 +786,7 @@ export const getPaginatedSeriesItemsBySlug = query({
             itemType: "quiz" as const,
             questionCount: questions.length,
             bestAttemptResult,
+            bestCorrectCount,
             order: item.order,
           };
         }
@@ -786,15 +797,16 @@ export const getPaginatedSeriesItemsBySlug = query({
 
         let maxScrollPercent = 0;
         let completed = false;
+
         if (readerKey) {
           const progress = await ctx.db
             .query("articleProgress")
-            .withIndex("by_reader_and_blog", (q) =>
+            .withIndex("by_reader_and_blog", (q) => 
               q.eq("readerKey", readerKey).eq("blogId", blog._id)
             )
             .unique();
 
-          maxScrollPercent = progress?.maxScrollPercent ?? 0;
+          maxScrollPercent = progress?.maxScrollPercent ?? 0,
           completed = progress?.completed ?? false;
         }
 
