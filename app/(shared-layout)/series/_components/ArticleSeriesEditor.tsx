@@ -9,7 +9,6 @@ import { useEffect } from "react";
 import { LeftSidebarCreateArticleSeries } from "./LeftSidebarCreateArticleSeries";
 import { AddSeriesItems } from "./AddSeriesItems";
 import { RightSidebarCreateArticleSeries } from "./RightSidebarCreateArticleSeries";
-import QuizCard from "../../../../components/web/QuizCard";
 
 interface ArticleSeriesEditorProps {
     slug?: string;
@@ -21,11 +20,11 @@ export function ArticleSeriesEditor({
     initialSeries,
 }: ArticleSeriesEditorProps) {
     const isEditing = Boolean(slug);
-    const { hydrateSeries, resetSeries } = useSeriesStore();
-
+    const { hydrateSeries, resetSeries, setStagedQuizzes } = useSeriesStore();
+    
     const liveSeries = useQuery(
         api.series.getSeriesBySlug,
-        slug ? { slug } : "skip"
+        slug ? { slug } : "skip" 
     );
 
     const existingSeries = liveSeries ?? initialSeries;
@@ -33,6 +32,7 @@ export function ArticleSeriesEditor({
     useEffect(() => {
         if (!isEditing) {
             resetSeries();
+            setStagedQuizzes([]);
             return;
         }
 
@@ -43,13 +43,14 @@ export function ArticleSeriesEditor({
                 blogs: existingSeries.blogs ?? existingSeries.item ?? [],
             });
         }
-    }, [isEditing, existingSeries, hydrateSeries, resetSeries]);
+    }, [isEditing, existingSeries, hydrateSeries, resetSeries, setStagedQuizzes]);
 
     useEffect(() => {
         return () => {
             resetSeries();
+            setStagedQuizzes([]);
         };
-    }, [resetSeries]);
+    }, [resetSeries, setStagedQuizzes]);
 
     if (isEditing && !existingSeries) {
         return (
@@ -66,7 +67,7 @@ export function ArticleSeriesEditor({
                     className="hidden md:block shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto"
                     style={{ "--sidebar-width": "24rem" } as React.CSSProperties}
                 >
-                    <LeftSidebarCreateArticleSeries
+                    <LeftSidebarCreateArticleSeries 
                         isEditing={isEditing}
                         currentSlug={slug}
                         existingData={existingSeries}
@@ -74,7 +75,10 @@ export function ArticleSeriesEditor({
                 </aside>
 
                 <div className="w-full md:flex-1 md:flex md:flex-row md:min-w-0 md:pt-16 p-2">
-                    <AddSeriesItems />
+                    <AddSeriesItems 
+                        initialQuizzes={existingSeries?.quizzes ?? []}
+                        resetKey={slug}
+                    />
 
                     <aside
                         style={{ "--sidebar-width": "20rem" } as React.CSSProperties}

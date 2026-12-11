@@ -948,6 +948,14 @@ export const getSeriesBySlug = query({
           itemType: "quiz" as const,
           order: item.order,
           questionCount: questions.length,
+          questions: questions.map((q) => ({
+            _id: q._id,
+            prompt: q.prompt,
+            type: q.type,
+            options: q.options,
+            correctOptionIndex: q.correctOptionIndex,
+            explanation: q.explanation,
+          })),
         };
       })
     );

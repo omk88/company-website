@@ -1,22 +1,30 @@
 "use client";
 
-import { useState, useRef, useEffect, useMemo } from "react";
-import { usePaginatedQuery } from "convex/react";
+import { useCurrentUser } from "@/app/ConvexClientProvider";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { BlogCard } from "@/components/web/BlogCard";
 import { api } from "@/convex/_generated/api";
 import { Doc } from "@/convex/_generated/dataModel";
-import { BlogCard } from "@/components/web/BlogCard";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
-import { GripVertical, Plus, Loader2, Check, X, Search, Trash2 } from "lucide-react";
-import { useCurrentUser } from "@/app/ConvexClientProvider";
 import { useSeriesStore } from "@/stores/useSeriesStore";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { usePaginatedQuery } from "convex/react";
+import { Check, GripVertical, Loader2, Plus, Search, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AddQuizModal } from "./AddQuizModal";
-import QuizCard from "../../../../components/web/QuizCard";
+import QuizCard from "@/components/web/QuizCard";
 
-export function AddSeriesItems() {
-  const currentUser = useCurrentUser(); 
+interface AddSeriesItemsProps {
+  initialQuizzes?: any[];
+  resetKey?: string;
+}
+
+export function AddSeriesItems({
+  initialQuizzes = [],
+  resetKey,
+}: AddSeriesItemsProps) {
+  const currentUser = useCurrentUser();
   const authorId = currentUser?.userId;
 
   const {
@@ -35,17 +43,35 @@ export function AddSeriesItems() {
   const stagedQuizzes = useSeriesStore((state) => state.stagedQuizzes);
   const setStagedQuizzes = useSeriesStore((state) => state.setStagedQuizzes);
 
+  const hydratedKeyRef = useRef<string | undefined>(undefined);
 
+  useEffect(() => {
+    if (hydratedKeyRef.current !== resetKey) {
+      hydratedKeyRef.current = undefined;
+    }
+
+    if (
+      !hydratedKeyRef.current && 
+      Array.isArray(initialQuizzes) &&
+      initialQuizzes.length > 0
+    ) {
+      setStagedQuizzes(initialQuizzes);
+      hydratedKeyRef.current = resetKey ?? "__loaded__";
+    }
+  }, [initialQuizzes, resetKey, setStagedQuizzes]);
 
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
-  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
+  const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(
+    null
+  );
+  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({
+    x: 0,
+    y: 0,
+  });
   const [dragWidth, setDragWidth] = useState<number | null>(null);
   const [dragHeight, setDragHeight] = useState<number | null>(null);
   const [isAddArticlesModalOpen, setIsAddArticlesModalOpen] = useState(false);
-
   const [isAddQuizModalOpen, setIsAddQuizModalOpen] = useState(false);
-  
   const [searchQuery, setSearchQuery] = useState("");
 
   const containerRef = useRef<HTMLDivElement>(null);
@@ -109,7 +135,11 @@ export function AddSeriesItems() {
     };
   }, [draggedIndex, dragOffset, dragWidth, dragHeight]);
 
-  const handleMouseDown = (e: React.MouseEvent, index: number, itemElement: HTMLElement) => {
+  const handleMouseDown = (
+    e: React.MouseEvent,
+    index: number,
+    itemElement: HTMLElement,
+  ) => {
     e.preventDefault();
     const rect = itemElement.getBoundingClientRect();
     setDraggedIndex(index);
@@ -126,7 +156,7 @@ export function AddSeriesItems() {
     if (draggedIndex === null || draggedIndex === index) return;
 
     const updated = [...items];
-    const [moved] = updated.splice(draggedIndex, 1);
+    const [moved] = updated.splice(draggedIndex , 1);
     updated.splice(index, 0, moved);
 
     setDraggedIndex(index);
@@ -186,10 +216,10 @@ export function AddSeriesItems() {
 
       <div className="w-full px-0 py-2" ref={containerRef}>
         {draggedBlog && mousePos && dragWidth !== null && (
-          <div 
+          <div
             className="fixed pointer-events-none z-50 bg-background rounded-xl overflow-hidden shadow-xl"
-            style={{ 
-              top: mousePos.y - dragOffset.y, 
+            style={{
+              top: mousePos.y - dragOffset.y,
               left: mousePos.x - dragOffset.x,
               width: `${dragWidth}px`,
             }}
@@ -220,8 +250,8 @@ export function AddSeriesItems() {
               {items.map((blog, index) => {
                 const isBeingDragged = draggedIndex === index;
                 return (
-                  <li 
-                    key={blog._id} 
+                  <li
+                    key={blog._id}
                     onMouseEnter={() => handleMouseEnter(index)}
                     className="flex flex-col gap-1.5 group relative w-full"
                   >
@@ -231,10 +261,10 @@ export function AddSeriesItems() {
                       </span>
 
                       <div className="flex items-center gap-1">
-                        <Button 
-                          type="button" 
-                          variant="ghost" 
-                          size="icon" 
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
                           className="cursor-pointer h-6 w-6 text-zinc-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
                           onClick={() => handleRemoveBlog(blog._id)}
                           title="Remove from series"
@@ -242,10 +272,13 @@ export function AddSeriesItems() {
                           <X className="h-4 w-4" />
                         </Button>
 
-                        <div 
+                        <div
                           onMouseDown={(e) => {
-                            const cardContainer = e.currentTarget.closest("li")?.querySelector(".w-full") as HTMLElement;
-                            if (cardContainer) handleMouseDown(e, index, cardContainer);
+                            const cardContainer = e.currentTarget
+                              .closest("li")
+                              ?.querySelector(".w-full") as HTMLElement;
+                            if (cardContainer)
+                              handleMouseDown(e, index, cardContainer);
                           }}
                           className="cursor-grab active:cursor-grabbing p-1 -m-1"
                           title="Click and drag to reorder"
@@ -255,8 +288,14 @@ export function AddSeriesItems() {
                       </div>
                     </div>
 
-                    <div className={`w-full ${isBeingDragged ? "opacity-0 pointer-events-none select-none" : "opacity-100"}`}>
-                      <BlogCard
+                    <div
+                      className={`w-full ${
+                        isBeingDragged
+                          ? "opacity-0 pointer-events-none select-none"
+                          : "opacity-100"
+                      }`}
+                    >
+                      <BlogCard 
                         id={blog._id}
                         blogTitleId={blog.blogTitleId}
                         imageUrl={blog.imageUrl}
@@ -283,9 +322,12 @@ export function AddSeriesItems() {
           {stagedQuizzes.length > 0 && (
             <ul className="flex flex-col gap-4 w-full mt-4">
               {stagedQuizzes.map((quiz, index) => (
-                <li key={`staged-quiz-${index}`} className="flex flex-col gap-1.5 group relative w-full">
+                <li
+                  key={quiz._id ?? `staged-quiz-${index}`}
+                  className="flex flex-col gap-1.5 group relative w-full"
+                >
                   <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-semibold tracker-wider text-muted-foreground uppercase">
+                    <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                       Quiz {index + 1}
                     </span>
 
@@ -294,16 +336,21 @@ export function AddSeriesItems() {
                       variant="ghost"
                       size="icon"
                       className="cursor-pointer h-6 w-6 text-zinc-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => handleRemoveQuiz(index)}
+                      title="Remove quiz"
                     >
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
 
-                  <QuizCard
+                  <QuizCard 
                     title={quiz.title}
                     description={quiz.description}
                     date={quiz._creationTime}
-                    questionCount={quiz.questions.length}
+                    questionCount={
+                      quiz.questionCount ?? quiz.questions?.length ?? 0
+                    }
+                    slug={quiz.slug}
                   />
                 </li>
               ))}
@@ -311,16 +358,21 @@ export function AddSeriesItems() {
           )}
         </div>
 
-        <Dialog open={isAddArticlesModalOpen} onOpenChange={setIsAddArticlesModalOpen}>
+        <Dialog
+          open={isAddArticlesModalOpen}
+          onOpenChange={setIsAddArticlesModalOpen}
+        >
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
               <DialogTitle>Add Articles to Series</DialogTitle>
-              <DialogDescription>Select articles from your library to include in this series.</DialogDescription>
+              <DialogDescription>
+                Select articles from your library to include in this series.
+              </DialogDescription>
             </DialogHeader>
 
             <div className="relative mt-2">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-              <Input
+              <Input 
                 placeholder="Search articles by title..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -328,7 +380,7 @@ export function AddSeriesItems() {
               />
             </div>
 
-            <ScrollArea 
+            <ScrollArea
               className="max-h-[50vh] py-2 pr-4"
               onReachBottom={() => {
                 if (status === "CanLoadMore") {
@@ -338,31 +390,48 @@ export function AddSeriesItems() {
             >
               <div className="flex flex-col gap-3">
                 {status === "LoadingFirstPage" ? (
-                  <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-zinc-400" /></div>
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="h-6 w-6 animate-spin text-zinc-400" />
+                  </div>
                 ) : filteredBlogs.length === 0 ? (
                   <p className="text-sm text-center text-zinc-500 py-6">
-                    {searchQuery ? "No matching articles found." : "No published articles found."}
+                    {searchQuery
+                      ? "No matching articles found."
+                      : "No published articles found."}
                   </p>
                 ) : (
                   filteredBlogs.map((blog: any) => {
-                    const isSelected = items.some((item) => item._id === blog._id);
+                    const isSelected = items.some((i) => i._id === blog._id);
                     return (
-                      <div 
-                        key={blog._id} 
+                      <div
+                        key={blog._id}
                         className="flex items-center justify-between gap-3 p-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-card"
                       >
                         <div className="flex flex-col flex-1 w-0 min-w-0 overflow-hidden">
-                          <span className="text-sm font-semibold truncate">{blog.title}</span>
-                          <span className="text-xs text-zinc-400 truncate">{blog.subtitle || "No subtitle"}</span>
+                          <span className="text-sm font-semibold truncate">
+                            {blog.title}
+                          </span>
+                          <span className="text-xs text-zinc-400 truncate">
+                            {blog.subtitle || "No subtitle"}
+                          </span>
                         </div>
-                        
-                        <Button 
-                          size="sm" 
-                          variant={isSelected ? "outline" : "default"} 
-                          onClick={() => handleToggleBlog(blog)} 
+
+                        <Button
+                          size="sm"
+                          variant={isSelected ? "outline" : "default"}
+                          onClick={() => handleToggleBlog(blog)}
                           className="shrink-0 gap-1"
                         >
-                          {isSelected ? <><Check className="h-3.5 w-3.5 text-emerald-500" /> Added</> : <><Plus className="h-3.5 w-3.5" /> Add</>}
+                          {isSelected ? (
+                            <>
+                              <Check className="h-3.5 w-3.5 text-emerald-500" />{" "}
+                              Added
+                            </>
+                          ) : (
+                            <>
+                              <Plus className="h-3.5 w-3.5" /> Add
+                            </>
+                          )}
                         </Button>
                       </div>
                     );
@@ -373,11 +442,10 @@ export function AddSeriesItems() {
           </DialogContent>
         </Dialog>
 
-        <AddQuizModal 
+        <AddQuizModal
           open={isAddQuizModalOpen}
           onOpenChange={setIsAddQuizModalOpen}
         />
-
       </div>
     </div>
   );

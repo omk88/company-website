@@ -1,7 +1,8 @@
 import { api } from "@/convex/_generated/api";
+import { fetchQuery } from "convex/nextjs";
 import { notFound } from "next/navigation";
 import { ArticleSeriesEditor } from "../../_components/ArticleSeriesEditor";
-import { fetchQuery } from "convex/nextjs";
+
 
 interface EditArticleSeriesPageProps {
     params: Promise<{ slug: string }>;
@@ -21,9 +22,9 @@ export default async function EditArticleSeriesPage({
     }
 
     return (
-        <ArticleSeriesEditor
+        <ArticleSeriesEditor 
             slug={slug}
             initialSeries={initialSeries}
         />
-    );
-} 
+    )
+}

@@ -14,10 +14,20 @@ export interface StagedQuizQuestion {
 }
 
 export interface StagedQuiz {
+  _id?: string;
+  _creationTime?: number;
+  slug?: string;
+  questionCount?: number;
   title: string;
   description: string;
-  questions: StagedQuizQuestion[];
-  _creationTime: number;
+  questions: Array<{
+    _id?: string;
+    prompt: string;
+    type: "multiple_choice" | "true_false";
+    options: string[];
+    correctOptionIndex: number;
+    explanation?: string;
+  }>
 }
 
 interface SeriesState {

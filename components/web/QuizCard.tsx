@@ -6,7 +6,7 @@ import { formatSmartDate } from "@/components/web/ProfileHoverCard";
 interface QuizCardProps {
   title: string;
   description: string;
-  date: number;
+  date: number | undefined;
   questionCount: number;
   slug?: string;
   bestAttemptResult?: number | null;
@@ -71,17 +71,21 @@ export function QuizCard({
         <h3 className="leading-tight text-lg md:text-sm font-bold tracking-tight line-clamp-1 text-foreground transition-colors group-hover:text-blue-600">
           {title}
         </h3>
-        <p className={`text-lg md:text-sm ml-auto ${progressTrackAndBarTextClasses}`}>
-          {clampedScore}%
-        </p>
+        {clampedScore > 0 &&
+          <p className={`text-lg md:text-sm ml-auto ${progressTrackAndBarTextClasses}`}>
+            {clampedScore}%
+          </p>
+        }
       </div>
       <div className="flex flex-row">
         <p className="leading-tight text-zinc-600 dark:text-zinc-400 line-clamp-2 text-base md:text-xs mt-0.5">
           {description}
         </p>
-        <p className={`text-base md:text-xs ml-auto ${progressTrackAndBarTextClasses2}`}>
-          {bestCorrectCount}/{questionCount}
-        </p>
+        {bestCorrectCount &&
+          <p className={`text-base md:text-xs ml-auto ${progressTrackAndBarTextClasses2}`}>
+            {bestCorrectCount}/{questionCount}
+          </p>
+        }
       </div>
     </>
   );
@@ -101,9 +105,11 @@ export function QuizCard({
 
         <div className="flex flex-col md:flex-row items-start font-semibold gap-2 justify-between text-lg md:text-xs tracking-tight select-none">
           <div className="flex items-center gap-4 px-1">
-            <time className="capitalize text-base md:text-xs text-zinc-400">
-              {formatSmartDate(date, false)}
-            </time>
+            {date &&
+              <time className="capitalize text-base md:text-xs text-zinc-400">
+                {formatSmartDate(date, false)}
+              </time>
+            }
           </div>
 
           <div className="flex items-center gap-2 shrink-0 max-w-[55%] justify-end">
