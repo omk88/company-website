@@ -20,9 +20,23 @@ export const getQuizBySlug = query({
 
         questions.sort((a, b) => a.order - b.order);
 
+        const series = quiz.seriesId ? await ctx.db.get(quiz.seriesId) : null;
+
+        const authorUserId = quiz.authorId ?? series?.authorId;
+        const profile = authorUserId
+            ? await ctx.db
+                .query("profiles")
+                .withIndex("by_userId", (q) => q.eq("userId", authorUserId))
+                .first()
+            : null;
+
         return {
             ...quiz,
             questions,
+            seriesTitle: series?.title ?? null,
+            seriesSlug: series?.slug ?? null,
+            authorUsername: profile?.username ?? null,
+            authorDisplayName: profile?.displayName ?? profile?.username ?? null,
         };
     },
 });

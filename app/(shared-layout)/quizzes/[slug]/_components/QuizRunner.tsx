@@ -4,14 +4,14 @@ import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { useMutation, useQuery } from "convex/react";
 import { useEffect, useMemo, useState } from "react";
-import QuizBackArrow from "./QuizBackArrow";
-import { Button } from "@/components/ui/button";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { ArrowLeft, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Field, FieldContent, FieldLabel, FieldTitle } from "@/components/ui/field";
 import QuizSubmitButton from "./QuizSubmitButton";
+import Link from "next/link";
 
 interface QuizQuestion {
     _id?: Id<"quizQuestions">;
@@ -25,6 +25,9 @@ interface QuizData {
     _id?: Id<"quizzes">;
     title?: string;
     questions?: QuizQuestion[];
+    seriesTitle?: string | null;
+    seriesSlug?: string | null;
+    authorUsername?: string | null;
 }
 
 interface QuizRunnerProps {
@@ -74,6 +77,10 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
     const [attempts, setAttempts] = useState<AttemptResult[]>([]);
     const [activeAttemptIndex, setActiveAttemptIndex] = useState<number | null>(null);
     const [hasInitialisedHistory, setHasInitialisedHistory] = useState(false);
+
+    const backHref = quizData?.seriesSlug
+        ? `/${quizData.authorUsername}/series/${quizData.seriesSlug}`
+        : "series";
 
     useEffect(() => {
         if (!fetchedAttempts) return;
@@ -221,7 +228,18 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
             <div className="sticky top-16 z-10 bg-background border-b overflow-hidden">
                 <div className="flex flex-row items-center justify-between gap-4 p-2 pr-4">
                     <div className="flex flex-row items-center gap-8 min-w-0">
-                        <QuizBackArrow />
+                        <div>
+                            <Link
+                                className={cn(
+                                    buttonVariants({ variant: "ghost", size: "icon" }),
+                                    "h-11 w-11 rounded-full text-zinc-500 hover:text-zinc-900 hover:bg-zinc-100 dark:hover:text-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+                                )}
+                                href={`${backHref}`}
+                                title="Back to course"
+                            >
+                                <ArrowLeft className="w-4 h-4" />
+                            </Link>
+                        </div>
                         <div className="flex flex-col min-w-0">
                             <span className="text-lg font-semibold truncate">{quizData?.title}</span>
                             <span className="text-base text-muted-foreground">
