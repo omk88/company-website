@@ -130,7 +130,7 @@ export function QuizCard({
       {status !== "unattempted" && (
         <Progress 
           value={clampedScore}
-          className={`pointer-events-none absolute bottom-0 left-0 right-0 h-1 w-full rounded-none ${progressTrackAndBarClasses}`}
+          className={`pointer-events-none absolute top-0 left-0 right-0 h-1 w-full rounded-none ${progressTrackAndBarClasses}`}
         />
       )}
     </div>
