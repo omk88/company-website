@@ -64,35 +64,38 @@ export const getSeriesById = query({
 
 export const updateSeriesWithItems = mutation({
   args: {
-    slug: v.string(),
-    title: v.string(),
-    description: v.optional(v.string()),
-    coverImage: v.optional(v.string()),
-    coverImagePng: v.optional(v.string()),
-    isCourse: v.optional(v.boolean()),
-    price: v.optional(v.number()),
-    currency: v.optional(v.string()),
-    articleIds: v.array(v.id("blogs")),
-    quizzes: v.optional(
-      v.array(
-        v.object({
-          title: v.string(),
-          description: v.string(),
-          questions: v.array(
-            v.object({
-              prompt: v.string(),
-              type: v.union(
-                v.literal("multiple_choice"),
-                v.literal("true_false")
-              ),
-              options: v.array(v.string()),
-              correctOptionIndex: v.number(),
-              explanation: v.optional(v.string()),
-            })
-          ),
-        })
-      )
-    ),
+  slug: v.string(),
+  title: v.string(),
+  description: v.optional(v.string()),
+  coverImage: v.optional(v.string()),
+  coverImagePng: v.optional(v.string()),
+  isCourse: v.optional(v.boolean()),
+  price: v.optional(v.number()),
+  currency: v.optional(v.string()),
+  articleIds: v.array(v.id("blogs")),
+  quizzes: v.optional(
+    v.array(
+      v.object({
+        _id: v.optional(v.id("quizzes")),
+        slug: v.optional(v.string()),
+        title: v.string(),
+        description: v.string(),
+        questions: v.array(
+          v.object({
+            _id: v.optional(v.id("quizQuestions")),
+            prompt: v.string(),
+            type: v.union(
+              v.literal("multiple_choice"),
+              v.literal("true_false")
+            ),
+            options: v.array(v.string()),
+            correctOptionIndex: v.number(),
+            explanation: v.optional(v.string()),
+          })
+        ),
+      })
+    )
+  ),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -110,14 +113,14 @@ export const updateSeriesWithItems = mutation({
     }
 
     if (series.authorId !== identity.subject) {
-      throw new Error("Unauthorized: You do not own this series.");
+      throw new Error("Unauthorised. You do not own this series");
     }
 
     const baseSlug = 
       args.title
         .toLowerCase()
         .trim()
-        .replace(/[^\w\s-]/g, "")
+        .replace(/[^\w\a-]/g, "")
         .replace(/[\s_-]+/g, "-")
         .replace(/^-+|-+$/g, "") || "series";
 
@@ -172,24 +175,106 @@ export const updateSeriesWithItems = mutation({
 
     if (args.quizzes && args.quizzes.length > 0) {
       for (const quiz of args.quizzes) {
-        const quizId = await ctx.db.insert("quizzes", {
-          seriesId: series._id,
-          title: quiz.title.trim(),
-          description: quiz.description.trim(),
-          authorId: identity.subject,
-        });
+        const trimmedTitle = quiz.title.trim();
+        const trimmedDescription = quiz.description.trim();
 
-        for (let qIndex = 0; qIndex < quiz.questions.length; qIndex++) {
-          const question = quiz.questions[qIndex];
-          await ctx.db.insert("quizQuestions", {
-            quizId,
-            prompt: question.prompt.trim(),
-            type: question.type,
-            options: question.options.map((opt) => opt.trim()),
-            correctOptionIndex: question.correctOptionIndex,
-            explanation: question.explanation?.trim() || undefined,
-            order: qIndex,
+        let quizId = quiz._id;
+        const existingQuizDoc = quizId ? await ctx.db.get(quizId) : null;
+
+        if (existingQuizDoc && existingQuizDoc.authorId === identity.subject) {
+          let quizSlug = existingQuizDoc.slug;
+
+          if (!quizSlug) {
+            const baseQuizSlug = slugify(trimmedTitle);
+            quizSlug = baseQuizSlug;
+
+            while (true) {
+              const collision = await ctx.db
+                .query("quizzes")
+                .withIndex("by_slug", (q) => q.eq("slug", quizSlug!))
+                .first();
+
+              if (!collision || collision._id === existingQuizDoc._id) break;
+
+              let suffix = "";
+              for (let i = 0; i < 6; i++) {
+                suffix += chars[Math.floor(Math.random() * chars.length)];
+              }
+              quizSlug = `${baseQuizSlug}-${suffix}`;
+            }
+          }
+
+          await ctx.db.patch(existingQuizDoc._id, {
+            seriesId: series._id,
+            title: trimmedTitle,
+            description: trimmedDescription,
+            slug: quizSlug,
           });
+
+          const oldQuestions = await ctx.db
+            .query("quizQuestions")
+            .withIndex("by_quiz_and_order", (q) => 
+              q.eq("quizId", existingQuizDoc._id)
+            )
+            .collect();
+
+          for (const oldQuestion of oldQuestions) {
+            await ctx.db.delete(oldQuestion._id);
+          }
+
+          for (let qIndex = 0; qIndex < quiz.questions.length; qIndex++) {
+            const question = quiz.questions[qIndex];
+            await ctx.db.insert("quizQuestions", {
+              quizId: existingQuizDoc._id,
+              prompt: question.prompt.trim(),
+              type: question.type,
+              options: question.options.map((opt) => opt.trim()),
+              correctOptionIndex: question.correctOptionIndex,
+              explanation: question.explanation?.trim() || undefined,
+              order: qIndex,
+            });
+          }
+
+          quizId = existingQuizDoc._id;
+        } else {
+          const baseQuizSlug = slugify(trimmedTitle);
+          let quizSlug = baseQuizSlug;
+
+          while (true) {
+            const collision = await ctx.db
+              .query("quizzes")
+              .withIndex("by_slug", (q) => q.eq("slug", quizSlug))
+              .first();
+
+            if (!collision) break;
+
+            let suffix = "";
+            for (let i = 0; i < 6; i++) {
+              suffix += chars[Math.floor(Math.random() * chars.length)];
+            }
+            quizSlug = `${baseQuizSlug}-${suffix}`;
+          }
+
+          quizId = await ctx.db.insert("quizzes", {
+            seriesId: series._id,
+            slug: quizSlug,
+            title: trimmedTitle,
+            description: trimmedDescription,
+            authorId: identity.subject,
+          });
+
+          for (let qIndex = 0; qIndex < quiz.questions.length; qIndex++) {
+            const question = quiz.questions[qIndex];
+            await ctx.db.insert("quizQuestions", {
+              quizId,
+              prompt: question.prompt.trim(),
+              type: question.type,
+              options: question.options.map((opt) => opt.trim()),
+              correctOptionIndex: question.correctOptionIndex,
+              explanation: question.explanation?.trim()|| undefined,
+              order: qIndex,
+            });
+          }
         }
 
         await ctx.db.insert("seriesItems", {
@@ -548,6 +633,8 @@ export const createSeriesWithItems = mutation({
       for (const quiz of args.quizzes) {
         const baseQuizSlug = slugify(quiz.title) || "quiz";
         let quizSlug = baseQuizSlug;
+
+        console.log("QUIZ SLUG", quizSlug);
 
         while (true) {
           const existingQuiz = await ctx.db
