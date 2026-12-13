@@ -15,15 +15,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AddQuizModal } from "./AddQuizModal";
 import QuizCard from "@/components/web/QuizCard";
 
-interface AddSeriesItemsProps {
-  initialQuizzes?: any[];
-  resetKey?: string;
-}
-
-export function AddSeriesItems({
-  initialQuizzes = [],
-  resetKey,
-}: AddSeriesItemsProps) {
+export function AddSeriesItems() {
   const currentUser = useCurrentUser();
   const authorId = currentUser?.userId;
 
@@ -44,21 +36,6 @@ export function AddSeriesItems({
   const setStagedQuizzes = useSeriesStore((state) => state.setStagedQuizzes);
 
   const hydratedKeyRef = useRef<string | undefined>(undefined);
-
-  useEffect(() => {
-    if (hydratedKeyRef.current !== resetKey) {
-      hydratedKeyRef.current = undefined;
-    }
-
-    if (
-      !hydratedKeyRef.current && 
-      Array.isArray(initialQuizzes) &&
-      initialQuizzes.length > 0
-    ) {
-      setStagedQuizzes(initialQuizzes);
-      hydratedKeyRef.current = resetKey ?? "__loaded__";
-    }
-  }, [initialQuizzes, resetKey, setStagedQuizzes]);
 
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(

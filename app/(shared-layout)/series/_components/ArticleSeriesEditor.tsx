@@ -32,7 +32,6 @@ export function ArticleSeriesEditor({
     useEffect(() => {
         if (!isEditing) {
             resetSeries();
-            setStagedQuizzes([]);
             return;
         }
 
@@ -41,9 +40,10 @@ export function ArticleSeriesEditor({
                 title: existingSeries.title,
                 description: existingSeries.description,
                 blogs: existingSeries.blogs ?? existingSeries.item ?? [],
+                quizzes: existingSeries.quizzes ?? [],
             });
         }
-    }, [isEditing, existingSeries, hydrateSeries, resetSeries, setStagedQuizzes]);
+    }, [isEditing, existingSeries, hydrateSeries, resetSeries]);
 
     useEffect(() => {
         return () => {
@@ -75,10 +75,7 @@ export function ArticleSeriesEditor({
                 </aside>
 
                 <div className="w-full md:flex-1 md:flex md:flex-row md:min-w-0 md:pt-16 p-2">
-                    <AddSeriesItems 
-                        initialQuizzes={existingSeries?.quizzes ?? []}
-                        resetKey={slug}
-                    />
+                    <AddSeriesItems />
 
                     <aside
                         style={{ "--sidebar-width": "20rem" } as React.CSSProperties}
