@@ -300,12 +300,15 @@ export default function SeriesCard({ series, isCompact = false, isMobile }: Prof
           </div>
 
           <div className="flex flex-row gap-1.5 ml-auto items-center">
-            <Badge variant="outline" className="gap-1.5 py-1 px-2.5 text-zinc-600 dark:text-zinc-300">
-              <CircleQuestionMark className="w-3.5 h-3.5" />
-              <span>
-                {series.quizCount} {series.quizCount === 1 ? "Quiz" : "Quizzes"}
-              </span>
-            </Badge>
+            
+            {series.quizCount && series.quizCount > 0 &&
+              <Badge variant="outline" className="gap-1.5 py-1 px-2.5 text-zinc-600 dark:text-zinc-300">
+                <CircleQuestionMark className="w-3.5 h-3.5" />
+                <span>
+                  {series.quizCount} {series.quizCount === 1 ? "Quiz" : "Quizzes"}
+                </span>
+              </Badge>
+            }
 
             <Badge variant="outline" className="gap-1.5 py-1 px-2.5 text-zinc-600 dark:text-zinc-300">
               <Library className="w-3.5 h-3.5" />
