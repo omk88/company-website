@@ -24,6 +24,7 @@ interface QuizQuestion {
 interface QuizData {
     _id?: Id<"quizzes">;
     title?: string;
+    quizCompletionTime?: number;
     questions?: QuizQuestion[];
     seriesTitle?: string | null;
     seriesSlug?: string | null;
@@ -77,6 +78,12 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
     const [attempts, setAttempts] = useState<AttemptResult[]>([]);
     const [activeAttemptIndex, setActiveAttemptIndex] = useState<number | null>(null);
     const [hasInitialisedHistory, setHasInitialisedHistory] = useState(false);
+
+    const completionLabel = useMemo(() => {
+        if (!quizData?.quizCompletionTime) return null;
+        const minutes = Math.max(1, Math.round(quizData.quizCompletionTime / 60));
+        return `${minutes} min`;
+    }, [quizData?.quizCompletionTime]);
 
     const backHref = quizData?.seriesSlug
         ? `/${quizData.authorUsername}/series/${quizData.seriesSlug}`
@@ -243,7 +250,7 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                         <div className="flex flex-col min-w-0">
                             <span className="text-lg font-semibold truncate">{quizData?.title}</span>
                             <span className="text-base text-muted-foreground">
-                                Quiz &middot; 5 min
+                                Quiz{completionLabel ? <> &middot; {completionLabel}</>: ""}
                             </span>
                         </div>
                     </div>

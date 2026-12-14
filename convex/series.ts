@@ -173,10 +173,13 @@ export const updateSeriesWithItems = mutation({
       });
     }
 
+
     if (args.quizzes && args.quizzes.length > 0) {
       for (const quiz of args.quizzes) {
         const trimmedTitle = quiz.title.trim();
         const trimmedDescription = quiz.description.trim();
+
+        const quizCompletionTime = estimateQuizCompletionTimeSeconds(quiz.questions);
 
         let quizId = quiz._id;
         const existingQuizDoc = quizId ? await ctx.db.get(quizId) : null;
@@ -209,6 +212,7 @@ export const updateSeriesWithItems = mutation({
             title: trimmedTitle,
             description: trimmedDescription,
             slug: quizSlug,
+            quizCompletionTime,
           });
 
           const oldQuestions = await ctx.db
@@ -261,6 +265,7 @@ export const updateSeriesWithItems = mutation({
             title: trimmedTitle,
             description: trimmedDescription,
             authorId: identity.subject,
+            quizCompletionTime,
           });
 
           for (let qIndex = 0; qIndex < quiz.questions.length; qIndex++) {
@@ -634,8 +639,6 @@ export const createSeriesWithItems = mutation({
         const baseQuizSlug = slugify(quiz.title) || "quiz";
         let quizSlug = baseQuizSlug;
 
-        console.log("QUIZ SLUG", quizSlug);
-
         while (true) {
           const existingQuiz = await ctx.db
             .query("quizzes")
@@ -648,12 +651,15 @@ export const createSeriesWithItems = mutation({
           quizSlug = `${baseQuizSlug}-${uniqueSuffix}`;
         }
 
+        const quizCompletionTime = estimateQuizCompletionTimeSeconds(quiz.questions);
+
         const quizId = await ctx.db.insert("quizzes", {
           seriesId,
           slug: quizSlug,
           title: quiz.title.trim(),
           description: quiz.description.trim(),
           authorId: userId,
+          quizCompletionTime,
         });
 
         for (let qIndex = 0; qIndex < quiz.questions.length; qIndex++) {
@@ -1254,3 +1260,29 @@ export const getCheckoutDetails = internalQuery({
     };
   },
 });
+
+function estimateQuizCompletionTimeSeconds(
+  questions: Array<{
+    prompt: string;
+    type: "multiple_choice" | "true_false";
+    options: string[];
+  }>
+): number {
+  if (!questions.length) return 0;
+
+  let totalSeconds = 0;
+
+  for (const q of questions) {
+    const baseSeconds = q.type === "true_false" ? 30 : 45;
+    const wordCount = [q.prompt, ...q.options]
+      .join(" ")
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean).length;
+
+    const extraSeconds = Math.max(0, Math.round((wordCount - 15) / 15));
+    totalSeconds += baseSeconds + extraSeconds;
+  }
+
+  return Math.ceil(totalSeconds / 15) * 15;
+}
