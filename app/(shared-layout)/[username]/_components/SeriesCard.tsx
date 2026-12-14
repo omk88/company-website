@@ -4,7 +4,7 @@ import { formatSmartDate, ProfileHoverCard } from "@/components/web/ProfileHover
 import { Doc } from "@/convex/_generated/dataModel";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { BookOpenText, Library } from "lucide-react";
+import { BookOpenText, CircleQuestionMark, Library } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -29,6 +29,7 @@ interface Access {
 type Series = Doc<"series"> & {
   imageUrl?: string | null;
   articleCount?: number;
+  quizCount?: number;
   firstArticleId?: string | null;
   username: string;
   displayName?: string | null;
@@ -298,15 +299,20 @@ export default function SeriesCard({ series, isCompact = false, isMobile }: Prof
             )}
           </div>
 
-          <div className="flex flex-row gap-1.5">
-            <div className="flex items-center ml-auto">
-              <Badge variant="outline" className="gap-1.5 py-1 px-2.5 text-zinc-600 dark:text-zinc-300">
-                <Library className="w-3.5 h-3.5" />
-                <span>
-                  {series.articleCount} {series.articleCount === 1 ? "Article" : "Articles"}
-                </span>
-              </Badge>
-            </div>
+          <div className="flex flex-row gap-1.5 ml-auto items-center">
+            <Badge variant="outline" className="gap-1.5 py-1 px-2.5 text-zinc-600 dark:text-zinc-300">
+              <CircleQuestionMark className="w-3.5 h-3.5" />
+              <span>
+                {series.quizCount} {series.quizCount === 1 ? "Quiz" : "Quizzes"}
+              </span>
+            </Badge>
+
+            <Badge variant="outline" className="gap-1.5 py-1 px-2.5 text-zinc-600 dark:text-zinc-300">
+              <Library className="w-3.5 h-3.5" />
+              <span>
+                {series.articleCount} {series.articleCount === 1 ? "Article" : "Articles"}
+              </span>
+            </Badge>
           </div>
         </div>
 
