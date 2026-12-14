@@ -318,7 +318,7 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                 )}
             </div>
 
-            <div>
+            <div className="flex flex-col gap-24 py-4">
                 {questions.map((question, index) => {
                     const questionKey = String(question._id ?? index);
                     const graded = question._id
@@ -340,11 +340,15 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                             ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
                             : "bg-red-500/15 text-red-700 dark:text-red-400";
 
+                    const explanationTitle = isWrongAttempt
+                        ? "Why You Got This Wrong"
+                        : "Why This is Correct";
+
                     return (
-                        <div className="flex flex-col p-4 gap-4" key={questionKey}>
-                            <div className="flex items-start justify-between gap-4 w-full">
-                                <span className="text-xl font-semibold text-neutral-950 dark:text-neutral-50">
-                                    {question.prompt}
+                        <div className="flex flex-col px-4 gap-3" key={questionKey}>
+                            <div className="flex items-center justify-between gap-4 w-full">
+                                <span className="text-lg font-semibold capitalize tracking-wider text-muted-foreground">
+                                    Question {index + 1}
                                 </span>
 
                                 <div className="flex items-center gap-2 ml-auto shrink-0">
@@ -353,13 +357,13 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                                             <HoverCardTrigger asChild>
                                                 <button
                                                     type="button"
-                                                    className="rounded-lg border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground transistion-colors cursor-pointer"
+                                                    className="rounded-lg border px-2 py-0.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
                                                 >
                                                     Hover for Explanation
                                                 </button>
                                             </HoverCardTrigger>
                                             <HoverCardContent align="end" className="w-80 text-sm">
-                                                <p className="font-semibold mb-1">Why This is Correct</p>
+                                                <p className="font-semibold mb-1">{explanationTitle}</p>
                                                 <p className="text-muted-foreground leading-relaxed">
                                                     {question.explanation}
                                                 </p>
@@ -378,7 +382,11 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                                 </div>
                             </div>
 
-                            <RadioGroup
+                            <span className="text-xl font-semibold text-neutral-950 dark:text-neutral-50">
+                                {question.prompt}
+                            </span>
+
+                            <RadioGroup 
                                 key={`${questionKey}-session-${attemptSession}-view-${viewingAttempt?.attemptNumber ?? "live"}`}
                                 value={radioValue}
                                 onValueChange={(value) => handleSelectOption(questionKey, value)}
@@ -394,7 +402,7 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                                     const isWrongSelectedOption =
                                         isSelectedOption && !Boolean(graded?.isCorrect);
                                     const isCorrectAnswerOption =
-                                        isSubmitted &&
+                                        isSubmitted && 
                                         graded?.correctOptionIndex !== undefined &&
                                         graded.correctOptionIndex === optIndex;
 
@@ -430,7 +438,7 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                                                                 <span
                                                                     className={cn(
                                                                         "text-xs font-semibold",
-                                                                        isCorrectSelectedOption
+                                                                        isCorrectAnswerOption
                                                                             ? "text-emerald-700 dark:text-emerald-400"
                                                                             : "text-red-700 dark:text-red-400"
                                                                     )}
@@ -451,7 +459,7 @@ export default function QuizRunner({ quizData }: QuizRunnerProps) {
                                         </FieldLabel>
                                     );
                                 })}
-                            </RadioGroup>
+                            </ RadioGroup>
                         </div>
                     );
                 })}

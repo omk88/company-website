@@ -250,6 +250,7 @@ const schema = defineSchema({
     description: v.string(),
     authorId: v.string(),
     order: v.optional(v.number()),
+    quizCompletionTime: v.optional(v.number())
   })
   .index("by_slug", ["slug"])
   .index("by_series", ["seriesId"])
