@@ -35,7 +35,6 @@ export function AddSeriesItems() {
   const stagedQuizzes = useSeriesStore((state) => state.stagedQuizzes);
   const setStagedQuizzes = useSeriesStore((state) => state.setStagedQuizzes);
 
-  const hydratedKeyRef = useRef<string | undefined>(undefined);
 
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(
@@ -328,6 +327,7 @@ export function AddSeriesItems() {
                       quiz.questionCount ?? quiz.questions?.length ?? 0
                     }
                     slug={quiz.slug}
+                    isAuthenticated={Boolean(currentUser)}
                   />
                 </li>
               ))}
