@@ -2,6 +2,9 @@ import Link from "next/link";
 import { Badge } from "../ui/badge";
 import { Progress } from "../ui/progress";
 import { formatSmartDate } from "@/components/web/ProfileHoverCard";
+import React from "react";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
 
 interface QuizCardProps {
   title: string;
@@ -11,6 +14,7 @@ interface QuizCardProps {
   slug?: string;
   bestAttemptResult?: number | null;
   bestCorrectCount?: number | null;
+  isAuthenticated: boolean;
 }
 
 export function QuizCard({
@@ -21,7 +25,10 @@ export function QuizCard({
   slug,
   bestAttemptResult,
   bestCorrectCount,
+  isAuthenticated,
 }: QuizCardProps) {
+
+  const router = useRouter();
 
   const hasAttempted = bestAttemptResult !== null && bestAttemptResult !== undefined;
   const clampedScore = hasAttempted
@@ -35,7 +42,6 @@ export function QuizCard({
       : clampedScore < 80
         ? "mediumResult"
         : "highResult";
-
 
   const cardSurfaceClasses = {
     unattempted: "bg-zinc-50/80 hover:bg-zinc-100/90 dark:bg-muted/30",
@@ -64,6 +70,20 @@ export function QuizCard({
     mediumResult: "text-amber-600/80 dark:text-amber-900/80 text-amber-500/80 dark:text-amber-400/80",
     highResult: "text-emerald-600/80 dark:text-emerald-900/80 text-emerald-500/80 dark:text-emerald-400/80",
   }[status];
+
+  const handleCardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    if (!slug) return;
+
+    if (!isAuthenticated) {
+      e.preventDefault();
+      toast.error("You must be logged in to complete a quiz.", {
+        action: {
+          label: "Sign in",
+          onClick: () => router.push("/sign-in"),
+        },
+      });
+    }
+  };
 
   const content = (
     <>
@@ -95,7 +115,11 @@ export function QuizCard({
       <div className="flex flex-col gap-2 p-2">
         <div className="flex items-center justify-between p-1 gap-2">
           {slug ? (
-            <Link href={`/quizzes/${slug}`} className="block hover:no-underline flex-1 min-w-0">
+            <Link
+              href={`/quizzes/${slug}`}
+              onClick={handleCardClick}
+              className="block hover:no-underline flex-1 min-w-0"
+            >
               {content}
             </Link>
           ) : (

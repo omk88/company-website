@@ -10,6 +10,7 @@ import { CompactBlogCardSkeleton } from "@/components/web/LoadingSkeletons/Compa
 import { Library } from "lucide-react";
 import Link from "next/link";
 import { setResumeScroll } from "@/lib/resumeScroll";
+import { useCurrentUser } from "@/app/ConvexClientProvider";
 
 const PAGE_SIZE = 7;
 
@@ -21,6 +22,8 @@ interface SeriesItemsProps {
 export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
   const { isLoading: isAuthLoading, isAuthenticated } = useConvexAuth();
   const knownProgressRef = useRef(new Map<string, number>());
+
+  const currentUser = useCurrentUser();
 
   const { results, status, loadMore, isLoading } = usePaginatedQuery(
     api.series.getPaginatedSeriesItemsBySlug,
@@ -191,6 +194,7 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
                         slug={item.slug}
                         bestAttemptResult={item.bestAttemptResult}
                         bestCorrectCount={item.bestCorrectCount}
+                        isAuthenticated={Boolean(currentUser)}
                       />
                     </li>
                   );
