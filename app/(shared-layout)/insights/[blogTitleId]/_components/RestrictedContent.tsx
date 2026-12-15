@@ -38,6 +38,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { CAROUSEL_TOKEN_REGEX, extractCarouselMarkdown } from "@/components/web/BlogPostForm";
 import { SeriesBottomNav } from "./SeriesBottomNav";
 import { consumeResumeScroll } from "@/lib/resumeScroll";
+import { ArticleProgressTracker } from "./ArticleProgressTracker";
 
 const lowlight = createLowlight();
 lowlight.register("javascript", js);
@@ -450,94 +451,99 @@ export function RestrictedContent({
   }
 
   return (
-    <div ref={articleBodyRef}>
-      {audioUrl && (
-        <div className="mb-4">
-          <AudioPlayer audioUrl={audioUrl} title={title} chapters={chapters} />
+    <>
+      <ArticleProgressTracker blogId={blogId}>
+        <div ref={articleBodyRef}>
+          {audioUrl && (
+            <div className="mb-4">
+              <AudioPlayer audioUrl={audioUrl} title={title} chapters={chapters} />
+            </div>
+          )}
+
+          <TableOfContents headings={headings} />
+
+          {content && (
+            <section className="prose prose-neutral dark:prose-invert max-w-none text-lg leading-relaxed w-full min-w-0 [&_p]:break-words">
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm, remarkMetaAsData]}
+                rehypePlugins={[rehypeSlug, rehypeConditionalAutolink]}
+                components={{
+                  pre: CodeBlock,
+                  table: MarkdownTable,
+                  thead: MarkdownTableHeader,
+                  tbody: MarkdownTableBody,
+                  tr: MarkdownTableRow,
+                  th: MarkdownTableHead,
+                  td: MarkdownTableCell,
+                  code({ node, className, children, ...props }: any) {
+                    const isInline = !node?.parent || node?.parent?.tagName !== "pre";
+
+                    if (isInline) {
+                      return (
+                        <code
+                          className="px-1.5 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 text-neutral-200 font-mono text-sm font-normal before:content-none after:content-none"
+                          {...props}
+                        >
+                          {children}
+                        </code>
+                      );
+                    }
+
+                    return (
+                      <code className={className} {...props}>
+                        {children}
+                      </code>
+                    );
+                  },
+                  p({ children, ...props }) {
+                    const rawText =
+                      typeof children === "string"
+                        ? children.trim()
+                        : Array.isArray(children) &&
+                            children.length === 1 &&
+                            typeof children[0] === "string"
+                          ? children[0].trim()
+                          : "";
+
+                    const carouselMatch = rawText.match(CAROUSEL_TOKEN_REGEX);
+                    if (carouselMatch) {
+                      const block = carouselBlocks[Number(carouselMatch[1])];
+                      if (block) {
+                        return <BlogImage carouselBlock={block} />;
+                      }
+                    }
+
+                    const ytMatch = rawText.match(YOUTUBE_TOKEN_REGEX);
+                    if (ytMatch) {
+                      const videoId = youtubeIds[Number(ytMatch[1])];
+                      if (videoId) {
+                        return <YouTubeEmbed videoId={videoId} />;
+                      }
+                    }
+
+                    return <p {...props}>{children}</p>;
+                  },
+                  img({ src, alt, ...props }) {
+                    return <BlogImage src={src} alt={alt} {...props} />;
+                  },
+                }}
+              >
+                {markdownWithTokens}
+              </ReactMarkdown>
+
+              <SeriesBottomNav blogId={blogId} />
+
+            </section>
+          )}
         </div>
-      )}
+      </ArticleProgressTracker>
 
-      <TableOfContents headings={headings} />
+      <BlogCTA />
+      <Separator className="my-10" />
 
-      {content && (
-        <section className="prose prose-neutral dark:prose-invert max-w-none text-lg leading-relaxed w-full min-w-0 [&_p]:break-words">
-          <ReactMarkdown
-            remarkPlugins={[remarkGfm, remarkMetaAsData]}
-            rehypePlugins={[rehypeSlug, rehypeConditionalAutolink]}
-            components={{
-              pre: CodeBlock,
-              table: MarkdownTable,
-              thead: MarkdownTableHeader,
-              tbody: MarkdownTableBody,
-              tr: MarkdownTableRow,
-              th: MarkdownTableHead,
-              td: MarkdownTableCell,
-              code({ node, className, children, ...props }: any) {
-                const isInline = !node?.parent || node?.parent?.tagName !== "pre";
-
-                if (isInline) {
-                  return (
-                    <code
-                      className="px-1.5 py-0.5 rounded-md bg-neutral-900 border border-neutral-800 text-neutral-200 font-mono text-sm font-normal before:content-none after:content-none"
-                      {...props}
-                    >
-                      {children}
-                    </code>
-                  );
-                }
-
-                return (
-                  <code className={className} {...props}>
-                    {children}
-                  </code>
-                );
-              },
-              p({ children, ...props }) {
-                const rawText =
-                  typeof children === "string"
-                    ? children.trim()
-                    : Array.isArray(children) &&
-                        children.length === 1 &&
-                        typeof children[0] === "string"
-                      ? children[0].trim()
-                      : "";
-
-                const carouselMatch = rawText.match(CAROUSEL_TOKEN_REGEX);
-                if (carouselMatch) {
-                  const block = carouselBlocks[Number(carouselMatch[1])];
-                  if (block) {
-                    return <BlogImage carouselBlock={block} />;
-                  }
-                }
-
-                const ytMatch = rawText.match(YOUTUBE_TOKEN_REGEX);
-                if (ytMatch) {
-                  const videoId = youtubeIds[Number(ytMatch[1])];
-                  if (videoId) {
-                    return <YouTubeEmbed videoId={videoId} />;
-                  }
-                }
-
-                return <p {...props}>{children}</p>;
-              },
-              img({ src, alt, ...props }) {
-                return <BlogImage src={src} alt={alt} {...props} />;
-              },
-            }}
-          >
-            {markdownWithTokens}
-          </ReactMarkdown>
-
-          <SeriesBottomNav blogId={blogId} />
-
-          <BlogCTA />
-          <Separator className="my-10" />
-
-          <section id="comments" className="not-prose">
-            <CommentSection preloadedComments={preloadedComments} />
-          </section>
-        </section>
-      )}
-    </div>
+      <section id="comments" className="not-prose">
+        <CommentSection preloadedComments={preloadedComments} />
+      </section>
+    </>
   );
 }
