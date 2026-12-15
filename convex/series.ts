@@ -728,8 +728,12 @@ export const getSeriesWithBlogsBySlug = query({
 });
 
 export const getSeriesWithArticleCounts = query({
-  args: { author: v.string() },
+  args: {
+    author: v.string(),
+    articleId: v.optional(v.id("blogs")),
+  },
   handler: async (ctx, args) => {
+
     const allSeries = await ctx.db
       .query("series")
       .withIndex("by_authorId", (q) => q.eq("authorId", args.author))
@@ -741,9 +745,15 @@ export const getSeriesWithArticleCounts = query({
           .query("seriesItems")
           .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
           .collect();
+
+        const hasArticle = args.articleId
+          ? items.some((item) => item.articleId === args.articleId)
+          : false;
+
         return {
           ...series,
           articleCount: items.length,
+          hasArticle,
         };
       })
     );
