@@ -13,6 +13,7 @@ import { FunctionReturnType } from "convex/server";
 import { Doc } from "@/convex/_generated/dataModel";
 
 type PaginatedBlogsResult = FunctionReturnType<typeof api.blogs.getPaginatedPostsByType>;
+
 type BlogPost = PaginatedBlogsResult["page"][number];
 
 interface BlogFeedProps {
@@ -405,7 +406,9 @@ function CoursesFeed({
       {isLoadingInitial ? (
         <ul className="flex flex-col gap-2">
           {[1, 2, 3].map((i) => (
-            <li key={i} className="h-40 bg-muted/20 animate-pulse rounded-lg" />
+            <li key={i}>
+              <BlogCardSkeleton />
+            </li>
           ))}
         </ul>
       ) : isActuallyEmpty ? (
