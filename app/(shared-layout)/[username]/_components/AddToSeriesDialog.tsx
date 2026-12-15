@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Loader2, Plus, FolderPlus } from "lucide-react";
+import Link from "next/link";
 
 interface AddToSeriesDialogProps {
   open: boolean;
@@ -87,16 +88,17 @@ export function AddToSeriesDialog({
             ) : (
               <>
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-zinc-500">Your Series</span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs gap-1 text-blue-600 hover:text-blue-700 p-0"
-                    onClick={() => setIsCreateModalOpen(true)}
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    New Series
-                  </Button>
+                  <span className="text-sm font-medium text-zinc-500">Your Series</span>
+                  <Link href="/series/create">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="h-7 text-sm gap-1 px-2 cursor-pointer"
+                    >
+                      <Plus className="h-4.5 w-4.5" />
+                      New Series
+                    </Button>
+                  </Link>
                 </div>
 
                 <div className="flex flex-col gap-2 max-h-60 overflow-y-auto pr-1">
@@ -115,7 +117,7 @@ export function AddToSeriesDialog({
                       <Button
                         size="sm"
                         variant="outline"
-                        className="h-8 text-xs shrink-0 gap-1"
+                        className="h-8 text-xs shrink-0 gap-1 cursor-pointer"
                         disabled={isSubmitting}
                         onClick={() => handleAdd(series._id)}
                       >
