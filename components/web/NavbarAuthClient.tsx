@@ -686,13 +686,15 @@ export function NavbarAuthClient({
         </>
       ) : (
         <Link
-          className={`${buttonVariants({
-            variant: "ghost",
-            size: "icon",
-          })} cursor-pointer h-9 w-9 shrink-0`}
           href="/sign-in"
         >
-          <LogIn className="size-5 md:size-4 stroke-[2.5] md:stroke-2 text-foreground transition-all shrink-0" />
+          <Button
+            variant="default"
+            size={"sm"}
+            className={"cursor-pointer"}
+          >
+            Sign In
+          </Button>
         </Link>
       )}
     </div>
