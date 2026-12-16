@@ -29,10 +29,10 @@ export const parseRawHeadingsFromMarkdown = (markdown: string = "") => {
 };
 
 export function formatReadTime(totalMinutes: number): string {
-  if (!totalMinutes || totalMinutes <= 0) return "0 Minute Total Read Time";
+  if (!totalMinutes || totalMinutes <= 0) return "0 Minute Completion Time";
 
   if (totalMinutes < 60) {
-    return `${totalMinutes} Minute Total Read Time`;
+    return `${totalMinutes} Minute Completion Time`;
   }
 
   const hours = Math.floor(totalMinutes / 60);
@@ -40,18 +40,18 @@ export function formatReadTime(totalMinutes: number): string {
 
   if (hours < 24) {
     if (remainingMinutes === 0) {
-      return `${hours} Hour Total Read Time`;
+      return `${hours} Hour Completion Time`;
     }
-    return `${hours} Hour ${remainingMinutes} Minute Total Read Time`;
+    return `${hours} Hour ${remainingMinutes} Minute Completion Time`;
   }
 
   const days = Math.floor(hours / 24);
   const remainingHours = hours % 24;
 
   if (remainingHours === 0) {
-    return `${days} Day Total Read Time`;
+    return `${days} Day Completion Time`;
   }
-  return `${days} Day ${remainingHours} Hour Total Read Time`;
+  return `${days} Day ${remainingHours} Hour Completion Time`;
 }
 
 export function RightSidebarArticleSeries({ series }: RightSidebarArticleSeriesProps) {

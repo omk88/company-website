@@ -6,12 +6,58 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { processHeadings } from "../../insights/[blogTitleId]/_utils/headingUtils";
 import Link from "next/link";
-import { ChevronRight, List } from "lucide-react";
+import { ChartNoAxesColumn, ChevronRight, List } from "lucide-react";
 import { useSeriesStore } from "@/stores/useSeriesStore";
+import { formatReadTime } from "../../[username]/_components/RightSidebarArticleSeries";
 
 export function RightSidebarCreateArticleSeries() {
   const items = useSeriesStore((state) => state.stagedBlogs);
   const seriesTitle = useSeriesStore((state) => state.seriesTitle);
+
+  const articleCount = useSeriesStore((state) => state.stagedBlogs.length)
+  const quizCount = useSeriesStore((state) => state.stagedQuizzes.length)
+  
+  const totalSeriesCompletionMinutes = useSeriesStore((state) => {
+    const totalBlogWords = state.stagedBlogs.reduce((sum, blog) => {
+      const words = (blog.content ?? "").trim().split(/\s+/).filter(Boolean).length;
+      return sum + words;
+    }, 0);
+    
+
+    const blogMinutes = totalBlogWords === 0 ? 0 : Math.max(1, Math.ceil(totalBlogWords / 200));
+
+    let totalQuizSeconds = 0;
+
+    for (const quiz of state.stagedQuizzes) {
+      for (const q of quiz.questions) {
+        const baseSeconds = q.type === "true_false" ? 30 : 45;
+        const wordCount = [q.prompt, ...q.options]
+          .join(" ")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean).length;
+
+        const extraSeconds = Math.max(0, Math.round((wordCount - 15) / 15));
+        totalQuizSeconds += baseSeconds + extraSeconds;
+      }
+    }
+
+    const roundedQuizSeconds = 
+      totalQuizSeconds === 0 ? 0 : Math.ceil(totalQuizSeconds / 15) * 15;
+    const quizMinutes = 
+      roundedQuizSeconds === 0 ? 0 : Math.max(1, Math.ceil(roundedQuizSeconds / 60));
+
+    return blogMinutes + quizMinutes;
+  });
+
+  const hasArticleMetric = typeof articleCount === "number" && articleCount > 0;
+  const hasQuizMetric = typeof quizCount === "number" && quizCount > 0;
+  const hasCompletionTimeMetric = 
+    typeof totalSeriesCompletionMinutes === "number" && 
+    totalSeriesCompletionMinutes > 0;
+
+  const showMetricSection = 
+    hasArticleMetric || hasQuizMetric || hasCompletionTimeMetric;
 
   const [openItems, setOpenItems] = React.useState<Record<string, boolean>>({});
 
@@ -44,6 +90,43 @@ export function RightSidebarCreateArticleSeries() {
         <ScrollArea className="h-full w-full">
           <div className="w-[20rem] max-w-full overflow-hidden box-border">
             <SidebarGroup className="pt-4 !px-3 w-full flex flex-col gap-4 overflow-hidden">
+
+
+              {showMetricSection && (
+                <div className="flex flex-col gap-5 pb-6 max-w-full overflow-hidden">
+                  <div className="flex border-b py-2 border-zinc-200/60 dark:border-zinc-800 overflow-hidden max-w-full items-center gap-1.5 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+                    <ChartNoAxesColumn className="w-3.5 h-3.5" />
+                    <span>Metrics</span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    
+                    {hasArticleMetric && (
+                      <div className="flex flex-col gap-0.5 max-w-full overflow-hidden">
+                        <span className="font-medium text-xs text-foreground leading-snug block break-words max-w-full">
+                          • {articleCount} {articleCount === 1 ? "Article" : "Articles"}
+                        </span>
+                      </div>
+                    )}
+                    
+                    {hasQuizMetric && (
+                      <div className="flex flex-col gap-0.5 max-w-full overflow-hidden">
+                        <span className="font-medium text-xs text-foreground leading-snug block break-words max-w-full">
+                          • {quizCount} {quizCount === 1 ? "Quiz" : "Quizzes"}
+                        </span>
+                      </div>
+                    )}
+
+                    {hasCompletionTimeMetric && (
+                      <div className="flex flex-col gap-0.5 max-w-full overflow-hidden">
+                        <span className="font-medium text-xs text-foreground leading-snug block break-words max-w-full">
+                          • {formatReadTime(totalSeriesCompletionMinutes)}
+                        </span>
+                      </div>
+                    )}
+
+                  </div>
+                </div>
+              )}
               
               <div className="flex flex-col gap-1 pb-3 border-b border-zinc-200/60 dark:border-zinc-800 max-w-full overflow-hidden">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
