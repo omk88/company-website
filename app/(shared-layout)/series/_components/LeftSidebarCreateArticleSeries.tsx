@@ -602,7 +602,7 @@ export function LeftSidebarCreateArticleSeries({
                     type="submit"
                     size={"sm"}
                     disabled={isSubmitting || !seriesTitle.trim()}
-                    className="cursor-pointer rounded-xl w-fit mt-2"
+                    className="cursor-pointer w-fit mt-2"
                   >
                     {isSubmitting && (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />

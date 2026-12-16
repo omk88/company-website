@@ -20,7 +20,7 @@ export function EmptyState({
 
   if (size === "lg") {
     return (
-      <div className="flex flex-1 h-full w-full flex-col items-center justify-center rounded-none p-8 text-center">      
+      <div className="border flex flex-1 h-full w-full flex-col items-center justify-center rounded-none p-8 text-center">      
         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted border border-border">
           <Icon className="h-6 w-6 text-muted-foreground stroke-[1.8]" />
         </div>

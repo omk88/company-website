@@ -161,11 +161,6 @@ export function AddSeriesItems() {
   return (
     <div className="w-full">
       <div className="sticky top-16 z-25 flex items-center justify-between bg-background py-2 border-b border-zinc-100 dark:border-zinc-800">
-        <div>
-          <p className="text-sm font-semibold">
-            {items.length} {items.length === 1 ? "Article" : "Articles"}
-          </p>
-        </div>
 
         <div className="flex flex-row gap-1.5">
           <Button
