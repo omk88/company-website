@@ -28,6 +28,7 @@ import { useCurrentUser } from "@/app/ConvexClientProvider";
 import { ProfileHoverCard } from "@/components/web/ProfileHoverCard";
 import { useRouter } from "next/navigation";
 import { useSeriesStore } from "@/stores/useSeriesStore";
+import { Id } from "@/convex/_generated/dataModel";
 
 interface LeftSidebarProps {
   isEditing?: boolean;
@@ -86,6 +87,9 @@ export function LeftSidebarCreateArticleSeries({
   }, [existingData?.isCourse, existingData?.price, setIsCourse, setIsFreeCourse]);
 
   const stagedBlogIds = stagedBlogs.map((b) => b._id);
+  const quizIds = stagedQuizzes
+    .map((q) => q._id)
+    .filter((id): id is Id<"quizzes"> => Boolean(id));
 
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -93,7 +97,6 @@ export function LeftSidebarCreateArticleSeries({
   const initialIsCourse = Boolean(existingData?.isCourse);
   const existingPrice =
     typeof existingData?.price === "number" ? existingData.price : 0;
-  const initialIsFreeCourse = initialIsCourse && existingPrice === 0;
 
   const [price, setPrice] = useState<string>(
     initialIsCourse ? String(existingPrice) : ""
@@ -321,22 +324,6 @@ export function LeftSidebarCreateArticleSeries({
 
       const finalPrice = !isCourse ? 0 : isFreeCourse ? 0 : numericPrice;
 
-      const formattedQuizzes = stagedQuizzes.map(
-        ({ _creationTime, title, description, questions }) => ({
-          title: title.trim(),
-          description: description.trim(),
-          questions: questions.map(
-            ({ prompt, type, options, correctOptionIndex, explanation }) => ({
-              prompt: prompt.trim(),
-              type,
-              options: options.map((opt) => opt.trim()),
-              correctOptionIndex,
-              explanation,
-            })
-          ),
-        })
-      );
-
       if (isEditing) {
         if (!currentSlug) {
           throw new Error("Missing series slug for editing.");
@@ -349,12 +336,13 @@ export function LeftSidebarCreateArticleSeries({
           coverImage: coverImageStorageId,
           coverImagePng: coverImagePngStorageId,
           articleIds: stagedBlogIds,
-          quizzes: formattedQuizzes,
+          quizIds,
           isCourse,
           price: finalPrice,
           currency,
         });
         router.push(`/${username}/series/${updatedSlug}`);
+        resetSeries();
       } else {
         const newSlug = await createSeriesWithItems({
           title: seriesTitle.trim(),
@@ -362,7 +350,7 @@ export function LeftSidebarCreateArticleSeries({
           coverImage: coverImageStorageId || "",
           coverImagePng: coverImagePngStorageId,
           articleIds: stagedBlogIds,
-          quizzes: formattedQuizzes,
+          quizIds,
           isCourse,
           price: finalPrice,
           currency,

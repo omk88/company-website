@@ -1,22 +1,15 @@
 "use client";
 
-import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Plus, Trash2 } from "lucide-react";
-import {
-  useSeriesStore,
-  StagedQuizQuestion,
-} from "@/stores/useSeriesStore";
+import { api } from "@/convex/_generated/api";
+import { Id } from "@/convex/_generated/dataModel";
+import { StagedQuizQuestion, useSeriesStore } from "@/stores/useSeriesStore";
+import { useMutation } from "convex/react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 
 type QuestionType = "multiple_choice" | "true_false";
 
@@ -33,27 +26,32 @@ function makeQuestion(type: QuestionType = "multiple_choice"): StagedQuizQuestio
 interface AddQuizModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  seriesId?: Id<"series">;
   onSuccess?: () => void;
 }
 
 export function AddQuizModal({
   open,
   onOpenChange,
+  seriesId,
   onSuccess,
 }: AddQuizModalProps) {
   const addStagedQuiz = useSeriesStore((state) => state.addStagedQuiz);
+  const createQuiz = useMutation(api.quizzes.createQuiz);
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [questions, setQuestions] = useState<StagedQuizQuestion[]>([
     makeQuestion(),
   ]);
+  const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const resetForm = () => {
     setTitle("");
     setDescription("");
     setQuestions([makeQuestion()]);
+    setIsSaving(false);
     setError(null);
   };
 
@@ -62,9 +60,9 @@ export function AddQuizModal({
   };
 
   const removeQuestion = (index: number) => {
-    setQuestions((prev) =>
-      prev.length > 1 ? prev.filter((_, i) => i !== index) : prev
-    );
+      setQuestions((prev) => 
+        prev.length > 1 ? prev.filter((_, i) => i !== index) : prev
+      );
   };
 
   const updateQuestion = (
@@ -74,11 +72,15 @@ export function AddQuizModal({
     setQuestions((prev) => prev.map((q, i) => (i === index ? updater(q) : q)));
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
     setError(null);
 
-    if (!title.trim()) {
+    const trimmedTitle = title.trim();
+    const trimmedDescription = description.trim();
+
+    if (!trimmedTitle) {
       setError("Please enter a quiz title.");
       return;
     }
@@ -103,22 +105,40 @@ export function AddQuizModal({
       return;
     }
 
-    addStagedQuiz({
-      title: title.trim(),
-      description: description.trim(),
-      questions: cleanedQuestions,
-      _creationTime: Date.now(),
-    });
+    setIsSaving(true);
 
-    resetForm();
-    onOpenChange(false);
-    onSuccess?.();
+    try {
+      const result = await createQuiz({
+        ...(seriesId ? { seriesId } : {}),
+        title: trimmedTitle,
+        description: trimmedDescription,
+        questions: cleanedQuestions,
+      });
+
+      addStagedQuiz({
+        _id: result.quizId,
+        slug: result.slug,
+        title: trimmedTitle,
+        description: trimmedDescription,
+        questions: cleanedQuestions,
+        questionCount: cleanedQuestions.length,
+        _creationTime: result.quiz?._creationTime ?? Date.now(),
+      });
+
+      resetForm();
+      onOpenChange(false);
+      onSuccess?.();
+    } catch (err: any) {
+      setError(err?.message || "Failed to create quiz.");
+      setIsSaving(false);
+    }
   };
 
   return (
     <Dialog
       open={open}
       onOpenChange={(nextOpen) => {
+        if (isSaving) return;
         if (!nextOpen) resetForm();
         onOpenChange(nextOpen);
       }}
@@ -127,7 +147,7 @@ export function AddQuizModal({
         <DialogHeader>
           <DialogTitle>Add Quiz to Series</DialogTitle>
           <DialogDescription>
-            Enter a title, description, and questions. It will be saved when you create the series.
+            Enter a title, description, and questions. This quiz will be saved immediately and added to your series list.
           </DialogDescription>
         </DialogHeader>
 
@@ -136,9 +156,10 @@ export function AddQuizModal({
             <label className="text-xs font-semibold text-muted-foreground">
               Title
             </label>
-            <Input
+            <Input 
               placeholder="Quiz title..."
               value={title}
+              disabled={isSaving}
               onChange={(e) => setTitle(e.target.value)}
             />
           </div>
@@ -147,9 +168,10 @@ export function AddQuizModal({
             <label className="text-xs font-semibold text-muted-foreground">
               Description
             </label>
-            <Input
+            <Input 
               placeholder="Quiz description..."
               value={description}
+              disabled={isSaving}
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
@@ -158,10 +180,11 @@ export function AddQuizModal({
             <span className="text-xs font-semibold text-muted-foreground">
               Questions ({questions.length})
             </span>
-            <Button
+            <Button 
               type="button"
               variant="outline"
               size="sm"
+              disabled={isSaving}
               onClick={addQuestion}
               className="gap-1"
             >
@@ -185,6 +208,7 @@ export function AddQuizModal({
                     <div className="flex items-center gap-1.5">
                       <select
                         value={question.type}
+                        disabled={isSaving}
                         onChange={(e) => {
                           const nextType = e.target.value as QuestionType;
                           updateQuestion(qIndex, (q) => ({
@@ -192,8 +216,8 @@ export function AddQuizModal({
                             type: nextType,
                             options:
                               nextType === "true_false"
-                                ? ["True", "False"]
-                                : ["", "", "", ""],
+                              ? ["True", "False"]
+                              : ["", "", "", ""],
                             correctOptionIndex: 0,
                           }));
                         }}
@@ -208,18 +232,20 @@ export function AddQuizModal({
                           type="button"
                           variant="ghost"
                           size="icon"
+                          disabled={isSaving}
                           className="h-7 w-7 text-zinc-400 hover:text-red-500"
                           onClick={() => removeQuestion(qIndex)}
                         >
-                          <Trash2 className="h-3.5 w-3.5" />
+                          <Trash2 className="h-3.5 w-3.5" />  
                         </Button>
                       )}
                     </div>
                   </div>
 
-                  <Input
+                  <Input 
                     placeholder="Question prompt..."
                     value={question.prompt}
+                    disabled={isSaving}
                     onChange={(e) =>
                       updateQuestion(qIndex, (q) => ({
                         ...q,
@@ -231,10 +257,11 @@ export function AddQuizModal({
                   <div className="flex flex-col gap-2">
                     {question.options.map((opt, optIndex) => (
                       <div key={optIndex} className="flex items-center gap-2">
-                        <input
+                        <input 
                           type="radio"
                           name={`correct-answer-${qIndex}`}
                           checked={question.correctOptionIndex === optIndex}
+                          disabled={isSaving}
                           onChange={() =>
                             updateQuestion(qIndex, (q) => ({
                               ...q,
@@ -244,10 +271,10 @@ export function AddQuizModal({
                           title="Mark as correct answer"
                           className="h-4 w-4 accent-emerald-600 cursor-pointer"
                         />
-                        <Input
+                        <Input 
                           placeholder={`Option ${optIndex + 1}`}
                           value={opt}
-                          disabled={question.type === "true_false"}
+                          disabled={isSaving || question.type === "true_false"}
                           onChange={(e) =>
                             updateQuestion(qIndex, (q) => {
                               const nextOptions = [...q.options];
@@ -260,10 +287,11 @@ export function AddQuizModal({
                     ))}
                   </div>
 
-                  <Input
+                  <Input 
                     placeholder="Explanation (optional)"
                     value={question.explanation ?? ""}
-                    onChange={(e) =>
+                    disabled={isSaving}
+                    onChange={(e) => 
                       updateQuestion(qIndex, (q) => ({
                         ...q,
                         explanation: e.target.value,
@@ -281,6 +309,7 @@ export function AddQuizModal({
             <Button
               type="button"
               variant="ghost"
+              disabled={isSaving}
               onClick={() => {
                 resetForm();
                 onOpenChange(false);
@@ -288,7 +317,10 @@ export function AddQuizModal({
             >
               Cancel
             </Button>
-            <Button type="submit">Save</Button>
+            <Button type="submit" disabled={isSaving} className="gap-1.5">
+              {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {isSaving ? "Saving..." : "Save"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

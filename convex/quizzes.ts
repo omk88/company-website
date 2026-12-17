@@ -1,5 +1,6 @@
 import { v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { slugify } from "./blogs";
 
 export const getQuizBySlug = query({
     args: {
@@ -216,5 +217,87 @@ export const getUserQuizAttempts = query({
                     correctIndexByQuestionId.get(String(ans.questionId)) ?? 0,
             })),
         }));
+    },
+});
+
+export const createQuiz = mutation({
+    args: {
+        seriesId: v.optional(v.id("series")),
+        title: v.string(),
+        description: v.string(),
+        order: v.optional(v.number()),
+        questions: v.array(
+            v.object({
+                prompt: v.string(),
+                type: v.union(
+                    v.literal("multiple_choice"),
+                    v.literal("true_false"),
+                ),
+                options: v.array(v.string()),
+                correctOptionIndex: v.number(),
+                explanation: v.optional(v.string()),
+                points: v.optional(v.number()),
+            })
+        ),
+    },
+    handler: async (ctx, args) => {
+        const identity = await ctx.auth.getUserIdentity();
+        if (!identity) {
+            throw new Error("Unauthenticated.");
+        }
+
+        const userId = identity.subject;
+        const trimmedTitle = args.title.trim();
+        const trimmedDescription = args.description.trim();
+
+        const baseQuizSlug = slugify(trimmedTitle) || "quiz";
+        let quizSlug = baseQuizSlug;
+        const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+        while (true) {
+            const existingQuiz = await ctx.db
+                .query("quizzes")
+                .withIndex("by_slug", (q) => q.eq("slug", quizSlug))
+                .first();
+
+            if (!existingQuiz) break;
+
+            let suffix = "";
+            for (let i = 0; i < 6; i++) {
+                suffix += chars[Math.floor(Math.random() * chars.length)];
+            }
+            quizSlug = `${baseQuizSlug}-${suffix}`;
+        }
+
+        const quizId = await ctx.db.insert("quizzes", {
+            ...(args.seriesId ? { seriesId: args.seriesId } : {}),
+            slug: quizSlug,
+            title: trimmedTitle,
+            description: trimmedDescription,
+            authorId: userId,
+            ...(args.order !== undefined ? { order: args.order } : {}),
+        });
+
+        for (let qIndex = 0; qIndex < args.questions.length; qIndex++) {
+            const question = args.questions[qIndex];
+            await ctx.db.insert("quizQuestions", {
+                quizId,
+                prompt: question.prompt.trim(),
+                type: question.type,
+                options: question.options.map((opt) => opt.trim()),
+                correctOptionIndex: question.correctOptionIndex,
+                explanation: question.explanation?.trim() || undefined,
+                ...(question.points !== undefined ? { points: question.points } : {}),
+                order: qIndex,
+            });
+        }
+
+        const insertedQuiz = await ctx.db.get(quizId);
+
+        return {
+            quizId,
+            slug: quizSlug,
+            quiz: insertedQuiz,
+        };
     },
 });
