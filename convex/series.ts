@@ -946,7 +946,7 @@ export const getSeriesBySlug = query({
 
     if (!series) return null;
 
-    const coverImageUrl = 
+    const coverImageUrl =
       series.coverImage && series.coverImage.trim().length > 0
         ? await ctx.storage.getUrl(series.coverImage)
         : null;
@@ -967,15 +967,15 @@ export const getSeriesBySlug = query({
         profile.profilePic && profile.profilePic.trim().length > 0
           ? profile.profilePic
           : undefined;
-      const validDefaultPic = 
-        profile.defaultProfilePic && profile.defaultProfilePic.trim().length > 0
-          ? profile.defaultProfilePic
-          : undefined;
-      const storageIdToFetch = validProfilePic ?? validDefaultPic;
+        const validDefaultPic =
+          profile.defaultProfilePic && profile.defaultProfilePic.trim().length > 0
+            ? profile.defaultProfilePic
+            : undefined;
+        const storageIdToFetch = validProfilePic ?? validDefaultPic;
 
-      if (storageIdToFetch) {
-        profilePicUrl = await ctx.storage.getUrl(storageIdToFetch);
-      }
+        if (storageIdToFetch) {
+          profilePicUrl = await ctx.storage.getUrl(storageIdToFetch);
+        }
     }
 
     const authorName = profile
@@ -1066,10 +1066,37 @@ export const getSeriesBySlug = query({
 
     const articlesCount = validBlogs.length;
     const quizzesCount = validQuizzes.length;
-    const totalReadTime = validBlogs.reduce(
-      (acc, blog) => acc + (blog?.readTime ?? 0),
-      0
-    );
+
+    const totalBlogWords = validBlogs.reduce((sum, blog) => {
+      const words = (blog.content ?? "").trim().split(/\s+/).filter(Boolean).length;
+      return sum + words;
+    }, 0);
+
+    const blogMinutes = 
+      totalBlogWords === 0 ? 0 : Math.max(1, Math.ceil(totalBlogWords / 200));
+
+    let totalQuizSeconds = 0;
+
+    for (const quiz of validQuizzes) {
+      for (const q of quiz.questions) {
+        const baseSeconds = q.type === "true_false" ? 30 : 45;
+        const wordCount = [q.prompt, ...(q.options ?? [])]
+          .join(" ")
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean).length;
+
+        const extraSeconds = Math.max(0, Math.round((wordCount - 15) / 15));
+        totalQuizSeconds += baseSeconds + extraSeconds;
+      }
+    }
+
+    const roundedQuizSeconds =
+      totalQuizSeconds === 0 ? 0 : Math.ceil(totalQuizSeconds / 15) * 15;
+    const quizMinutes =
+      roundedQuizSeconds === 0 ? 0 : Math.max(1, Math.ceil(roundedQuizSeconds / 60));
+
+    const totalCompletionTime = blogMinutes + quizMinutes;
 
     const completedArticles = validBlogs.filter((blog) => blog.completed).length;
     const totalScrollSum = validBlogs.reduce(
@@ -1077,9 +1104,9 @@ export const getSeriesBySlug = query({
       0
     );
 
-    const averageScrollPercent = 
+    const averageScrollPercent =
       articlesCount > 0 ? Math.round(totalScrollSum / articlesCount) : 0;
-    const completionPercent = 
+    const completionPercent =
       articlesCount > 0
         ? Math.round((completedArticles / articlesCount) * 100)
         : 0;
@@ -1098,7 +1125,8 @@ export const getSeriesBySlug = query({
       blogs: validBlogs,
       quizzes: validQuizzes,
       articlesCount,
-      totalReadTime,
+      quizzesCount,
+      totalCompletionTime,
       courseProgress: {
         averageScrollPercent,
         completionPercent,

@@ -115,7 +115,7 @@ export function RightSidebarArticleSeries({ series }: RightSidebarArticleSeriesP
                       </div>
                       <div className="flex flex-col gap-0.5 max-w-full overflow-hidden">
                         <span className="font-medium text-xs text-foreground leading-snug block break-words max-w-full">
-                          • {formatReadTime(series.totalReadTime)}
+                          • {formatReadTime(series.totalCompletionTime)}
                         </span>
                       </div>
                     </div>
