@@ -8,7 +8,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { BlogCard } from "@/components/web/BlogCard";
 import { api } from "@/convex/_generated/api";
 import { Doc } from "@/convex/_generated/dataModel";
-import { useSeriesStore } from "@/stores/useSeriesStore";
+import { SeriesOrderedItem, useSeriesStore } from "@/stores/useSeriesStore";
 import { usePaginatedQuery } from "convex/react";
 import { Check, GripVertical, Loader2, Plus, Search, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -29,12 +29,10 @@ export function AddSeriesItems() {
     { initialNumItems: 7 }
   );
 
-  const items = useSeriesStore((state) => state.stagedBlogs);
-  const setItems = useSeriesStore((state) => state.setStagedBlogs);
-
-  const stagedQuizzes = useSeriesStore((state) => state.stagedQuizzes);
-  const setStagedQuizzes = useSeriesStore((state) => state.setStagedQuizzes);
-
+  const orderedItems = useSeriesStore((state) => state.orderedItems);
+  const setOrderedItems = useSeriesStore((state) => state.setOrderedItems);
+  const addOrderedItem = useSeriesStore((state) => state.addOrderedItem);
+  const removeOrderedItem = useSeriesStore((state) => state.removeOrderedItem);
 
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(
@@ -98,7 +96,7 @@ export function AddSeriesItems() {
       window.addEventListener("mouseup", handleMouseUp);
 
       styleEl = document.createElement("style");
-      styleEl.innerHTML = `* { cursor: grabbing !important; }`;
+      styleEl.innerHTML = `* { cursor: grabbing !important }`;
       document.head.appendChild(styleEl);
     }
 
@@ -114,7 +112,7 @@ export function AddSeriesItems() {
   const handleMouseDown = (
     e: React.MouseEvent,
     index: number,
-    itemElement: HTMLElement,
+    itemElement: HTMLElement
   ) => {
     e.preventDefault();
     const rect = itemElement.getBoundingClientRect();
@@ -130,38 +128,81 @@ export function AddSeriesItems() {
 
   const handleMouseEnter = (index: number) => {
     if (draggedIndex === null || draggedIndex === index) return;
-
-    const updated = [...items];
-    const [moved] = updated.splice(draggedIndex , 1);
+    
+    const updated = [...orderedItems];
+    const [moved] = updated.splice(draggedIndex, 1);
     updated.splice(index, 0, moved);
 
     setDraggedIndex(index);
-    setItems(updated);
+    setOrderedItems(updated);
   };
 
   const handleToggleBlog = (blog: Doc<"blogs">) => {
-    const exists = items.some((i) => i._id === blog._id);
-    if (exists) {
-      setItems(items.filter((i) => i._id !== blog._id));
+    const existingItem = orderedItems.find(
+      (item) => item.kind === "article" && item.blog._id === blog._id
+    );
+    if (existingItem) {
+      removeOrderedItem(existingItem.uid);
     } else {
-      setItems([...items, blog]);
+      addOrderedItem({
+        uid: `article-${blog._id}`,
+        kind: "article",
+        blog,
+      });
     }
   };
 
-  const handleRemoveBlog = (blogId: string) => {
-    setItems(items.filter((i) => i._id !== blogId));
+  const handleQuizCreated = (quiz: any) => {
+    const uid = quiz._id ? `quiz-${quiz._id}` : `quiz-${crypto.randomUUID()}`;
+    addOrderedItem({
+      uid,
+      kind: "quiz",
+      quiz,
+    });
   };
 
-  const handleRemoveQuiz = (indexToRemove: number) => {
-    setStagedQuizzes(stagedQuizzes.filter((_, idx) => idx !== indexToRemove));
+  const renderCard = (item: SeriesOrderedItem) => {
+    if (item.kind === "article") {
+      const blog = item.blog;
+      return (
+        <BlogCard 
+          id={blog._id}
+          blogTitleId={blog.blogTitleId}
+          imageUrl={blog.imageUrl}
+          displayName={blog.displayName}
+          username={blog.username}
+          title={blog.title}
+          subtitle={blog.subtitle}
+          totalViews={blog.totalViews}
+          likes={blog.likes}
+          commentCount={blog.commentCount}
+          date={blog._creationTime}
+          readTime={blog.readTime}
+          tags={blog.tags}
+          maxScrollPercent={blog.maxScrollPercent}
+          variant="compact"
+        />
+      );
+    }
+
+  const quiz = item.quiz;
+    return (
+      <QuizCard
+        title={quiz.title}
+        description={quiz.description}
+        date={quiz._creationTime}
+        questionCount={quiz.questionCount ?? quiz.questions?.length ?? 0}
+        slug={quiz.slug}
+        isAuthenticated={Boolean(currentUser)}
+      />
+    );
   };
 
-  const draggedBlog = draggedIndex !== null ? items[draggedIndex] : null;
+  const draggedItem = draggedIndex !== null ? orderedItems[draggedIndex] : null;
 
   return (
     <div className="w-full">
       <div className="sticky top-16 z-25 flex items-center justify-between bg-background py-2 border-b border-zinc-100 dark:border-zinc-800">
-
         <div className="flex flex-row gap-1.5">
           <Button
             variant="ghost"
@@ -186,7 +227,7 @@ export function AddSeriesItems() {
       </div>
 
       <div className="w-full px-0 py-2" ref={containerRef}>
-        {draggedBlog && mousePos && dragWidth !== null && (
+        {draggedItem && mousePos && dragWidth !== null && (
           <div
             className="fixed pointer-events-none z-50 bg-background rounded-xl overflow-hidden shadow-xl"
             style={{
@@ -195,40 +236,29 @@ export function AddSeriesItems() {
               width: `${dragWidth}px`,
             }}
           >
-            <BlogCard
-              id={draggedBlog._id}
-              blogTitleId={draggedBlog.blogTitleId}
-              imageUrl={draggedBlog.imageUrl}
-              displayName={draggedBlog.displayName}
-              username={draggedBlog.username}
-              title={draggedBlog.title}
-              subtitle={draggedBlog.subtitle}
-              totalViews={draggedBlog.totalViews}
-              likes={draggedBlog.likes}
-              commentCount={draggedBlog.commentCount}
-              date={draggedBlog._creationTime}
-              readTime={draggedBlog.readTime}
-              tags={draggedBlog.tags}
-              maxScrollPercent={draggedBlog.maxScrollPercent}
-              variant="compact"
-            />
+            {renderCard(draggedItem)}
           </div>
         )}
 
         <div className="w-full flex flex-col">
-          {items.length > 0 && (
+          {orderedItems.length > 0 && (
             <ul className="flex flex-col gap-4 w-full">
-              {items.map((blog, index) => {
+              {orderedItems.map((item, index) => {
                 const isBeingDragged = draggedIndex === index;
+                const label =
+                  item.kind === "article"
+                    ? `Item ${index + 1} · Article`
+                    : `Item ${index + 1} · Quiz`;
+
                 return (
                   <li
-                    key={blog._id}
+                    key={item.uid}
                     onMouseEnter={() => handleMouseEnter(index)}
                     className="flex flex-col gap-1.5 group relative w-full"
                   >
                     <div className="flex items-center justify-between px-1">
                       <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                        Part {index + 1}
+                        {label}
                       </span>
 
                       <div className="flex items-center gap-1">
@@ -237,7 +267,7 @@ export function AddSeriesItems() {
                           variant="ghost"
                           size="icon"
                           className="cursor-pointer h-6 w-6 text-zinc-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                          onClick={() => handleRemoveBlog(blog._id)}
+                          onClick={() => removeOrderedItem(item.uid)}
                           title="Remove from series"
                         >
                           <X className="h-4 w-4" />
@@ -247,9 +277,10 @@ export function AddSeriesItems() {
                           onMouseDown={(e) => {
                             const cardContainer = e.currentTarget
                               .closest("li")
-                              ?.querySelector(".w-full") as HTMLElement;
-                            if (cardContainer)
+                              ?.querySelector("[data-drag-card]") as HTMLElement;
+                            if (cardContainer) {
                               handleMouseDown(e, index, cardContainer);
+                            }
                           }}
                           className="cursor-grab active:cursor-grabbing p-1 -m-1"
                           title="Click and drag to reorder"
@@ -260,72 +291,18 @@ export function AddSeriesItems() {
                     </div>
 
                     <div
+                      data-drag-card
                       className={`w-full ${
                         isBeingDragged
                           ? "opacity-0 pointer-events-none select-none"
                           : "opacity-100"
                       }`}
                     >
-                      <BlogCard 
-                        id={blog._id}
-                        blogTitleId={blog.blogTitleId}
-                        imageUrl={blog.imageUrl}
-                        displayName={blog.displayName}
-                        username={blog.username}
-                        title={blog.title}
-                        subtitle={blog.subtitle}
-                        totalViews={blog.totalViews}
-                        likes={blog.likes}
-                        commentCount={blog.commentCount}
-                        date={blog._creationTime}
-                        readTime={blog.readTime}
-                        tags={blog.tags}
-                        maxScrollPercent={blog.maxScrollPercent}
-                        variant="compact"
-                      />
+                      {renderCard(item)}
                     </div>
                   </li>
                 );
               })}
-            </ul>
-          )}
-
-          {stagedQuizzes.length > 0 && (
-            <ul className="flex flex-col gap-4 w-full mt-4">
-              {stagedQuizzes.map((quiz, index) => (
-                <li
-                  key={quiz._id ?? `staged-quiz-${index}`}
-                  className="flex flex-col gap-1.5 group relative w-full"
-                >
-                  <div className="flex items-center justify-between px-1">
-                    <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                      Quiz {index + 1}
-                    </span>
-
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className="cursor-pointer h-6 w-6 text-zinc-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-opacity"
-                      onClick={() => handleRemoveQuiz(index)}
-                      title="Remove quiz"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
-                  </div>
-
-                  <QuizCard 
-                    title={quiz.title}
-                    description={quiz.description}
-                    date={quiz._creationTime}
-                    questionCount={
-                      quiz.questionCount ?? quiz.questions?.length ?? 0
-                    }
-                    slug={quiz.slug}
-                    isAuthenticated={Boolean(currentUser)}
-                  />
-                </li>
-              ))}
             </ul>
           )}
         </div>
@@ -344,7 +321,7 @@ export function AddSeriesItems() {
 
             <div className="relative mt-2">
               <Search className="absolute left-3 top-2.5 h-4 w-4 text-zinc-400" />
-              <Input 
+              <Input
                 placeholder="Search articles by title..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -373,7 +350,9 @@ export function AddSeriesItems() {
                   </p>
                 ) : (
                   filteredBlogs.map((blog: any) => {
-                    const isSelected = items.some((i) => i._id === blog._id);
+                    const isSelected = orderedItems.some(
+                      (i) => i.kind === "article" && i.blog._id === blog._id
+                    );
                     return (
                       <div
                         key={blog._id}
