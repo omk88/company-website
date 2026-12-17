@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { useMutation } from "convex/react";
 import { api } from "@/convex/_generated/api";
 import {
@@ -69,7 +69,21 @@ export function LeftSidebarCreateArticleSeries({
     description,
     setSeriesTitle,
     setDescription,
+    isCourse,
+    isFreeCourse,
+    setIsCourse,
+    setIsFreeCourse,
   } = useSeriesStore();
+
+  useEffect(() => {
+    const nextIsCourse = Boolean(existingData?.isCourse);
+    const nextPrice =
+      typeof existingData?.price === "number" ? existingData.price : 0;
+    const nextIsFreeCourse = nextIsCourse && nextPrice === 0;
+
+    setIsCourse(nextIsCourse);
+    setIsFreeCourse(nextIsFreeCourse);
+  }, [existingData?.isCourse, existingData?.price, setIsCourse, setIsFreeCourse]);
 
   const stagedBlogIds = stagedBlogs.map((b) => b._id);
 
@@ -81,8 +95,6 @@ export function LeftSidebarCreateArticleSeries({
     typeof existingData?.price === "number" ? existingData.price : 0;
   const initialIsFreeCourse = initialIsCourse && existingPrice === 0;
 
-  const [isCourse, setIsCourse] = useState<boolean>(initialIsCourse);
-  const [isFreeCourse, setIsFreeCourse] = useState<boolean>(initialIsFreeCourse);
   const [price, setPrice] = useState<string>(
     initialIsCourse ? String(existingPrice) : ""
   );
@@ -102,6 +114,7 @@ export function LeftSidebarCreateArticleSeries({
   const handleCourseToggle = (checked: boolean) => {
     setIsCourse(checked);
     setError(null);
+
     if (!checked) {
       setIsFreeCourse(false);
       setPrice("");
@@ -114,6 +127,7 @@ export function LeftSidebarCreateArticleSeries({
   const handleFreeCourseToggle = (checked: boolean) => {
     setIsFreeCourse(checked);
     setError(null);
+
     if (checked) {
       setPrice("0");
     } else if (price === "0") {

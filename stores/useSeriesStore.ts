@@ -35,16 +35,22 @@ interface SeriesState {
   description: string;
   stagedBlogs: StagedSeriesBlog[];
   stagedQuizzes: StagedQuiz[];
+  isCourse: boolean;
+  isFreeCourse: boolean;
   setSeriesTitle: (title: string) => void;
   setDescription: (desc: string) => void;
   setStagedBlogs: (blogs: Doc<"blogs">[]) => void;
   setStagedQuizzes: (quizzes: StagedQuiz[]) => void;
+  setIsCourse: (checked: boolean) => void;
+  setIsFreeCourse: (checked: boolean) => void;
   addStagedQuiz: (quiz: StagedQuiz) => void;
   hydrateSeries: (data: {
     title: string;
     description?: string;
     blogs: StagedSeriesBlog[];
     quizzes?: StagedQuiz[];
+    isCourse?: boolean;
+    isFreeCourse?: boolean;
   }) => void;
   resetSeries: () => void;
 }
@@ -54,10 +60,22 @@ export const useSeriesStore = create<SeriesState>((set) => ({
   description: "",
   stagedBlogs: [],
   stagedQuizzes: [],
+  isCourse: false,
+  isFreeCourse: false,
   setSeriesTitle: (title) => set({ seriesTitle: title }),
   setDescription: (description) => set({ description }),
   setStagedBlogs: (stagedBlogs) => set({ stagedBlogs }),
   setStagedQuizzes: (stagedQuizzes) => set({ stagedQuizzes }),
+  setIsCourse: (checked) =>
+    set((state) => ({
+      isCourse: checked,
+      isFreeCourse: checked ? state.isFreeCourse : false,
+    })),
+  setIsFreeCourse: (checked) => 
+    set((state) => ({
+      isCourse: checked ? true : state.isCourse,
+      isFreeCourse: checked,
+    })),
   addStagedQuiz: (quiz) => set((state) => ({ stagedQuizzes: [...state.stagedQuizzes, quiz] })),
   hydrateSeries: ({ title, description, blogs, quizzes }) => 
     set({ 
