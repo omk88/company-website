@@ -6,7 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { processHeadings } from "../../insights/[blogTitleId]/_utils/headingUtils";
 import Link from "next/link";
-import { ChartNoAxesColumn, ChevronRight, List } from "lucide-react";
+import { ChartNoAxesColumn, ChevronRight, List, Package } from "lucide-react";
 import { useSeriesStore } from "@/stores/useSeriesStore";
 import { formatReadTime } from "../../[username]/_components/RightSidebarArticleSeries";
 
@@ -14,8 +14,11 @@ export function RightSidebarCreateArticleSeries() {
   const items = useSeriesStore((state) => state.stagedBlogs);
   const seriesTitle = useSeriesStore((state) => state.seriesTitle);
 
-  const articleCount = useSeriesStore((state) => state.stagedBlogs.length)
-  const quizCount = useSeriesStore((state) => state.stagedQuizzes.length)
+  const articleCount = useSeriesStore((state) => state.stagedBlogs.length);
+  const quizCount = useSeriesStore((state) => state.stagedQuizzes.length);
+
+  const isCourse = useSeriesStore((state) => state.isCourse);
+  const isFreeCourse = useSeriesStore((state) => state.isFreeCourse);
   
   const totalSeriesCompletionMinutes = useSeriesStore((state) => {
     const totalBlogWords = state.stagedBlogs.reduce((sum, blog) => {
@@ -91,6 +94,31 @@ export function RightSidebarCreateArticleSeries() {
           <div className="w-[20rem] max-w-full overflow-hidden box-border">
             <SidebarGroup className="pt-4 !px-3 w-full flex flex-col gap-4 overflow-hidden">
 
+              {isCourse && !isFreeCourse &&
+                <div className="flex flex-col gap-5 pb-6 max-w-full overflow-hidden">
+                  <div className="flex border-b py-2 border-zinc-200/60 dark:border-zinc-800 overflow-hidden max-w-full items-center gap-1.5 text-xs font-semibold text-zinc-400 uppercase tracking-wider">
+                    <Package className="w-3.5 h-3.5" />
+                    <span>What's Included</span>
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex flex-col gap-0.5 max-w-full overflow-hidden">
+                      <span className="font-medium text-xs text-foreground leading-snug block break-words max-w-full">
+                        • Full Lifetime Access
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-0.5 max-w-full overflow-hidden">
+                      <span className="font-medium text-xs text-foreground leading-snug block break-words max-w-full">
+                        • Free Periodic Updates
+                      </span>
+                    </div>
+                    <div className="flex flex-col gap-0.5 max-w-full overflow-hidden">
+                      <span className="font-medium text-xs text-foreground leading-snug block break-words max-w-full">
+                        • One-time Payment
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              }
 
               {showMetricSection && (
                 <div className="flex flex-col gap-5 pb-6 max-w-full overflow-hidden">
