@@ -176,7 +176,7 @@ export function AddSeriesItems() {
           break;
         }
       }
-    };
+    }; 
 
     const handleMouseUp = () => {
       stopDragging();
