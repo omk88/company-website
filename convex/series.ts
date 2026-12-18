@@ -73,74 +73,116 @@ export const updateSeriesWithItems = mutation({
     currency: v.optional(v.string()),
     articleIds: v.array(v.id("blogs")),
     quizIds: v.optional(v.array(v.id("quizzes"))),
+    items: v.optional(
+      v.array(
+        v.union(
+          v.object({
+            itemType: v.literal("article"),
+            articleId: v.id("blogs"),
+          }),
+          v.object({
+            itemType: v.literal("quiz"),
+            quizId: v.id("quizzes"),
+          })
+        )
+      )
+    ),
   },
-  handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (!identity) {
-      throw new Error("Unauthenticated: You must be logged in.");
-    }
+handler: async (ctx, args) => {
+  const identity = await ctx.auth.getUserIdentity();
+  if (!identity) {
+    throw new Error("Unauthenticated: You must be logged in.");
+  }
 
-    const series = await ctx.db
+  const series = await ctx.db
+    .query("series")
+    .withIndex("by_slug", (q) => q.eq("slug", args.slug))
+    .unique();
+
+  if (!series) {
+    throw new Error("Series not found.");
+  }
+
+  if (series.authorId !== identity.subject) {
+    throw new Error("Unauthorised. You do not own this series.");
+  }
+
+  const baseSlug =
+    args.title
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, "")
+      .replace(/[\s_-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "series";
+
+  let slug = baseSlug;
+  const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+
+  while (true) {
+    const existing = await ctx.db
       .query("series")
-      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
-      .unique();
+      .withIndex("by_slug", (q) => q.eq("slug", slug))
+      .first();
 
-    if (!series) {
-      throw new Error("Series not found");
+    if (!existing || existing._id === series._id) break;
+
+    let suffix = "";
+    for (let i = 0; i < 6; i++) {
+      suffix += chars[Math.floor(Math.random() * chars.length)];
     }
+    slug = `${baseSlug}-${suffix}`;
+  }
 
-    if (series.authorId !== identity.subject) {
-      throw new Error("Unauthorised. You do not own this series.");
-    }
+  await ctx.db.patch(series._id, {
+    title: args.title,
+    slug,
+    description: args.description,
+    coverImage: args.coverImage,
+    coverImagePng: args.coverImagePng,
+    isCourse: args.isCourse,
+    price: args.price,
+    currency: args.currency,
+  });
 
-    const baseSlug = 
-      args.title
-        .toLowerCase()
-        .trim()
-        .replace(/[^\w\s-]/g, "")
-        .replace(/[\s_-]+/g, "-")
-        .replace(/^-+|-+$/g, "") || "series";
+  const existingItems = await ctx.db
+    .query("seriesItems")
+    .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
+    .collect();
 
-    let slug = baseSlug;
-    const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+  for (const item of existingItems) {
+    await ctx.db.delete(item._id);
+  }
 
-    while (true) {
-      const existing = await ctx.db
-        .query("series")
-        .withIndex("by_slug", (q) => q.eq("slug", slug))
-        .first();
+  let nextOrder = 0;
 
-      if (!existing || existing._id === series._id) break;
+  if (args.items) {
+    for (const item of args.items) {
+      if (item.itemType === "article") {
+        await ctx.db.insert("seriesItems", {
+          seriesId: series._id,
+          itemType: "article",
+          articleId: item.articleId,
+          order: nextOrder++,
+        });
+      } else {
+        const existingQuizDoc = await ctx.db.get(item.quizId);
+        if (!existingQuizDoc || existingQuizDoc.authorId !== identity.subject) {
+          continue;
+        }
 
-      let suffix = "";
-      for (let i = 0; i < 6; i++) {
-        suffix += chars[Math.floor(Math.random() * chars.length)];
+        if (existingQuizDoc.seriesId !== series._id) {
+          await ctx.db.patch(item.quizId, { seriesId: series._id });
+        }
+
+        await ctx.db.insert("seriesItems", {
+          seriesId: series._id,
+          itemType: "quiz",
+          quizId: item.quizId,
+          order: nextOrder++,
+        });
       }
-      slug = `${baseSlug}-${suffix}`;
     }
-
-    await ctx.db.patch(series._id, {
-      title: args.title,
-      slug,
-      description: args.description,
-      coverImage: args.coverImage,
-      coverImagePng: args.coverImagePng,
-      isCourse: args.isCourse,
-      price: args.price,
-      currency: args.currency
-    });
-
-    const existingItems = await ctx.db
-      .query("seriesItems")
-      .withIndex("by_series_and_order", (q) => q.eq("seriesId", series._id))
-      .collect();
-
-    for (const item of existingItems) {
-      await ctx.db.delete(item._id);
-    }
-
-    let nextOrder = 0;
-
+  } else {
     for (const articleId of args.articleIds) {
       await ctx.db.insert("seriesItems", {
         seriesId: series._id,
@@ -169,8 +211,9 @@ export const updateSeriesWithItems = mutation({
         });
       }
     }
+  }
 
-    return slug;
+  return slug;
   },
 });
 
@@ -438,6 +481,20 @@ export const createSeriesWithItems = mutation({
     currency: v.string(),
     articleIds: v.array(v.id("blogs")),
     quizIds: v.optional(v.array(v.id("quizzes"))),
+    items: v.optional(
+      v.array(
+        v.union(
+          v.object({
+            itemType: v.literal("article"),
+            articleId: v.id("blogs"),
+          }),
+          v.object({
+            itemType: v.literal("quiz"),
+            quizId: v.id("quizzes"),
+          })
+        )
+      )
+    ),
   },
   handler: async (ctx, args) => {
     const identity = await ctx.auth.getUserIdentity();
@@ -445,7 +502,7 @@ export const createSeriesWithItems = mutation({
 
     const userId = identity.subject;
 
-    const baseSlug = 
+    const baseSlug =
       args.title
         .toLowerCase()
         .trim()
@@ -485,32 +542,61 @@ export const createSeriesWithItems = mutation({
 
     let nextOrder = 0;
 
-    for (const articleId of args.articleIds) {
-      await ctx.db.insert("seriesItems", {
-        seriesId,
-        itemType: "article",
-        articleId,
-        order: nextOrder++,
-      });
-    }
+    if (args.items) {
+      for (const item of args.items) {
+        if (item.itemType === "article") {
+          await ctx.db.insert("seriesItems", {
+            seriesId,
+            itemType: "article",
+            articleId: item.articleId,
+            order: nextOrder++,
+          });
+        } else {
+          const existingQuizDoc = await ctx.db.get(item.quizId);
+          if (!existingQuizDoc || existingQuizDoc.authorId !== userId) {
+            continue;
+          }
 
-    if (args.quizIds && args.quizIds.length > 0) {
-      for (const quizId of args.quizIds) {
-        const existingQuizDoc = await ctx.db.get(quizId);
-        if (!existingQuizDoc || existingQuizDoc.authorId !== userId) {
-          continue;
+          if (existingQuizDoc.seriesId !== seriesId) {
+            await ctx.db.patch(item.quizId, { seriesId });
+          }
+
+          await ctx.db.insert("seriesItems", {
+            seriesId,
+            itemType: "quiz",
+            quizId: item.quizId,
+            order: nextOrder++,
+          });
         }
-
-        if (existingQuizDoc.seriesId !== seriesId) {
-          await ctx.db.patch(quizId, { seriesId });
-        }
-
+      }
+    } else {
+      for (const articleId of args.articleIds) {
         await ctx.db.insert("seriesItems", {
           seriesId,
-          itemType: "quiz",
-          quizId,
+          itemType: "article",
+          articleId,
           order: nextOrder++,
         });
+      }
+
+      if (args.quizIds && args.quizIds.length > 0) {
+        for (const quizId of args.quizIds) {
+          const existingQuizDoc = await ctx.db.get(quizId);
+          if (!existingQuizDoc || existingQuizDoc.authorId !== userId) {
+            continue;
+          }
+
+          if (existingQuizDoc.seriesId !== seriesId) {
+            await ctx.db.patch(quizId, { seriesId });
+          }
+
+          await ctx.db.insert("seriesItems", {
+            seriesId,
+            itemType: "quiz",
+            quizId,
+            order: nextOrder++,
+          });
+        }
       }
     }
 

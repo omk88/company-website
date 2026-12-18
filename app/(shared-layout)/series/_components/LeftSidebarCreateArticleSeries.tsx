@@ -65,6 +65,7 @@ export function LeftSidebarCreateArticleSeries({
   const {
     stagedBlogs,
     stagedQuizzes,
+    orderedItems,
     resetSeries,
     seriesTitle,
     description,
@@ -283,7 +284,7 @@ export function LeftSidebarCreateArticleSeries({
     const numericPrice = price.trim() !== "" ? parseFloat(price) : NaN;
 
     if (
-      isCourse &&
+      isCourse && 
       !isFreeCourse &&
       (Number.isNaN(numericPrice) || numericPrice <= 0)
     ) {
@@ -298,8 +299,7 @@ export function LeftSidebarCreateArticleSeries({
 
     try {
       let coverImageStorageId: string | undefined = existingData?.coverImage;
-      let coverImagePngStorageId: string | undefined =
-        existingData?.coverImagePng;
+      let coverImagePngStorageId: string | undefined = existingData?.coverImagePng;
 
       if (selectedImage) {
         const postUrl1 = await generateUploadUrl();
@@ -308,7 +308,7 @@ export function LeftSidebarCreateArticleSeries({
           headers: { "Content-Type": selectedImage.type },
           body: selectedImage,
         });
-        if (!res1.ok) throw new Error("Failed to upload cover image.");
+        if (!res1.ok) throw new Error("Failed to uploaded cover image.");
         coverImageStorageId = (await res1.json()).storageId;
 
         const pngFile = await convertImageToPngFile(selectedImage);
@@ -324,6 +324,46 @@ export function LeftSidebarCreateArticleSeries({
 
       const finalPrice = !isCourse ? 0 : isFreeCourse ? 0 : numericPrice;
 
+      type SeriesItemInput = 
+        | { itemType: "article"; articleId: Id<"blogs"> }
+        | { itemType: "quiz"; quizId: Id<"quizzes"> };
+
+      const orderedSeriesItems: SeriesItemInput[] = orderedItems.flatMap(
+        (item): SeriesItemInput[] => {
+        if (item.kind === "article") {
+          return [
+            {
+              itemType: "article" as const,
+              articleId: item.blog._id,
+            },
+          ];
+        }
+
+        return item.quiz._id
+          ? [
+              {
+                itemType: "quiz" as const,
+                quizId: item.quiz._id as Id<"quizzes">,
+              },
+            ]
+          : [];
+      });
+
+      const fallbackArticleIds = orderedItems
+        .filter(
+          (item): item is Extract<(typeof orderedItems)[number], { kind: "article" }> =>
+            item.kind === "article"
+        )
+        .map((item) => item.blog._id);
+
+      const fallbackQuizIds = orderedItems
+        .filter(
+          (item): item is Extract<(typeof orderedItems)[number], { kind: "quiz" }> =>
+            item.kind === "quiz"
+        )
+        .map((item) => item.quiz._id)
+        .filter((id): id is Id<"quizzes"> => Boolean(id));
+
       if (isEditing) {
         if (!currentSlug) {
           throw new Error("Missing series slug for editing.");
@@ -335,33 +375,38 @@ export function LeftSidebarCreateArticleSeries({
           description: description.trim(),
           coverImage: coverImageStorageId,
           coverImagePng: coverImagePngStorageId,
-          articleIds: stagedBlogIds,
-          quizIds,
+          articleIds: fallbackArticleIds,
+          quizIds: fallbackQuizIds,
+          items: orderedSeriesItems,
           isCourse,
           price: finalPrice,
           currency,
         });
-        router.push(`/${username}/series/${updatedSlug}`);
+
         resetSeries();
+        router.push(`/${username}/series/${updatedSlug}`);
       } else {
         const newSlug = await createSeriesWithItems({
           title: seriesTitle.trim(),
           description: description.trim(),
           coverImage: coverImageStorageId || "",
           coverImagePng: coverImagePngStorageId,
-          articleIds: stagedBlogIds,
-          quizIds,
+          articleIds: fallbackArticleIds,
+          quizIds: fallbackQuizIds,
+          items: orderedSeriesItems,
           isCourse,
           price: finalPrice,
           currency,
         });
+
+        resetSeries();
         router.push(`/${username}/series/${newSlug}`);
       }
     } catch (err: any) {
       setError(err.message || "Failed to save series.");
     } finally {
       setIsSubmitting(false);
-    } 
+    }
   };
 
   const [currentDate, setCurrentDate] = useState<string>("");
