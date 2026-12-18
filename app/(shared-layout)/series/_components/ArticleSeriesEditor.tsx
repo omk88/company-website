@@ -2,13 +2,13 @@
 
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { api } from "@/convex/_generated/api";
-import { useSeriesStore } from "@/stores/useSeriesStore";
-import { useQuery } from "convex/react";
+import { SeriesOrderedItem, useSeriesStore } from "@/stores/useSeriesStore";
 import { Loader2 } from "lucide-react";
-import { useEffect } from "react";
+import { useRef, useMemo, useEffect } from "react";
 import { LeftSidebarCreateArticleSeries } from "./LeftSidebarCreateArticleSeries";
 import { AddSeriesItems } from "./AddSeriesItems";
 import { RightSidebarCreateArticleSeries } from "./RightSidebarCreateArticleSeries";
+import { useQuery } from "convex/react";
 
 interface ArticleSeriesEditorProps {
     slug?: string;
@@ -21,32 +21,91 @@ export function ArticleSeriesEditor({
 }: ArticleSeriesEditorProps) {
     const isEditing = Boolean(slug);
     const { hydrateSeries, resetSeries, setStagedQuizzes } = useSeriesStore();
-    
+    const hydratedSeriesKeyRef = useRef<string | null>(null);
+
     const liveSeries = useQuery(
         api.series.getSeriesBySlug,
-        slug ? { slug } : "skip" 
+        slug ? { slug } : "skip"
     );
 
     const existingSeries = liveSeries ?? initialSeries;
 
+    const hydratedOrderedItems = useMemo<SeriesOrderedItem[] | undefined>(() => {
+        if (!existingSeries) return undefined;
+
+        if (Array.isArray(existingSeries.items)) {
+            const mapped: Array<SeriesOrderedItem | null> = existingSeries.items.map(
+                (entry: any, idx: number) => {
+                    if (entry.itemType === "article" || entry.kind === "article") {
+                        const blog = entry.blog ?? entry.article;
+                        if (!blog?._id) return null;
+                        return {
+                            uid: `article-${blog._id}`,
+                            kind: "article",
+                            blog,
+                        };
+                    }
+
+                    if (entry.itemType === "quiz" || entry.kind === "quiz") {
+                        const quiz = entry.quiz;
+                        if (!quiz) return null;
+                        return {
+                            uid: quiz._id ? `quiz-${quiz._id}` : `quiz-${idx}`,
+                            kind: "quiz",
+                            quiz,
+                        };
+                    }
+
+                    return null;
+                }
+            );
+
+            return mapped.filter((item): item is SeriesOrderedItem => item !== null);
+        }
+
+        return undefined;
+    }, [existingSeries]);
+
     useEffect(() => {
         if (!isEditing) {
+            hydratedSeriesKeyRef.current = null;
             resetSeries();
             return;
         }
 
-        if (existingSeries) {
-            hydrateSeries({
-                title: existingSeries.title,
-                description: existingSeries.description,
-                blogs: existingSeries.blogs ?? existingSeries.item ?? [],
-                quizzes: existingSeries.quizzes ?? [],
-            });
-        }
-    }, [isEditing, existingSeries, hydrateSeries, resetSeries]);
+        if (!existingSeries) return;
+
+        const seriesKey = `${slug ?? ""}:${existingSeries._id ?? ""}`;
+        if (hydratedSeriesKeyRef.current === seriesKey) return;
+
+        const existingPrice = 
+            typeof existingSeries.price === "number" ? existingSeries.price : 0;
+        const nextIsCourse = Boolean(existingSeries.isCourse);
+        const nextIsFreeCourse = nextIsCourse && existingPrice === 0;
+
+        hydrateSeries({
+            title: existingSeries.title,
+            description: existingSeries.description,
+            orderedItems: hydratedOrderedItems,
+            blogs: existingSeries.blogs ?? [],
+            quizzes: existingSeries.quizzes ?? [],
+            isCourse: nextIsCourse,
+            isFreeCourse: nextIsFreeCourse,
+        });
+
+        hydratedSeriesKeyRef.current = seriesKey;
+    }, [
+        isEditing,
+        slug,
+        existingSeries,
+        hydratedOrderedItems,
+        hydrateSeries,
+        resetSeries,
+    ]);
 
     useEffect(() => {
         return () => {
+            hydratedSeriesKeyRef.current = null;
             resetSeries();
             setStagedQuizzes([]);
         };
@@ -64,7 +123,7 @@ export function ArticleSeriesEditor({
         <div className="min-h-screen w-full">
             <SidebarProvider className="w-full min-h-screen">
                 <aside
-                    className="hidden md:block shrink-0 sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto"
+                    className="hidden md:block shrink-0 top-16 h-[calc(100vh-4rem)] overflow-y-auto"
                     style={{ "--sidebar-width": "24rem" } as React.CSSProperties}
                 >
                     <LeftSidebarCreateArticleSeries 

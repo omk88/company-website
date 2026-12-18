@@ -890,15 +890,15 @@ export const getSeriesBySlug = query({
         profile.profilePic && profile.profilePic.trim().length > 0
           ? profile.profilePic
           : undefined;
-        const validDefaultPic =
-          profile.defaultProfilePic && profile.defaultProfilePic.trim().length > 0
-            ? profile.defaultProfilePic
-            : undefined;
-        const storageIdToFetch = validProfilePic ?? validDefaultPic;
+      const validDefaultPic =
+        profile.defaultProfilePic && profile.defaultProfilePic.trim().length > 0
+          ? profile.defaultProfilePic
+          : undefined;
+      const storageIdToFetch = validProfilePic ?? validDefaultPic;
 
-        if (storageIdToFetch) {
-          profilePicUrl = await ctx.storage.getUrl(storageIdToFetch);
-        }
+      if (storageIdToFetch) {
+        profilePicUrl = await ctx.storage.getUrl(storageIdToFetch);
+      }
     }
 
     const authorName = profile
@@ -913,7 +913,9 @@ export const getSeriesBySlug = query({
     seriesItems.sort((a, b) => a.order - b.order);
 
     const articleItems = seriesItems.filter(
-      (item): item is typeof item & { articleId: NonNullable<typeof item.articleId> } =>
+      (
+        item
+      ): item is typeof item & { articleId: NonNullable<typeof item.articleId> } =>
         item.itemType === "article" && Boolean(item.articleId)
     );
 
@@ -987,6 +989,50 @@ export const getSeriesBySlug = query({
       (q): q is NonNullable<typeof q> => q !== null
     );
 
+    const blogById = new Map(validBlogs.map((b) => [String(b._id), b]));
+    const quizById = new Map(validQuizzes.map((q) => [String(q._id), q]));
+
+    type HydratedBlog = (typeof validBlogs)[number];
+    type HydratedQuiz = (typeof validQuizzes)[number];
+    type SeriesItemEntry =
+      | {
+          _id: (typeof seriesItems)[number]["_id"];
+          itemType: "article";
+          order: number;
+          blog: HydratedBlog;
+        }
+      | {
+          _id: (typeof seriesItems)[number]["_id"];
+          itemType: "quiz";
+          order: number;
+          quiz: HydratedQuiz;
+        };
+
+    const items: SeriesItemEntry[] = [];
+    for (const row of seriesItems) {
+      if (row.itemType === "article" && row.articleId) {
+        const blog = blogById.get(String(row.articleId));
+        if (blog) {
+          items.push({
+            _id: row._id,
+            itemType: "article",
+            order: row.order,
+            blog,
+          });
+        }
+      } else if (row.itemType === "quiz" && row.quizId) {
+        const quiz = quizById.get(String(row.quizId));
+        if (quiz) {
+          items.push({
+            _id: row._id,
+            itemType: "quiz",
+            order: row.order,
+            quiz,
+          });
+        }
+      }
+    }
+
     const articlesCount = validBlogs.length;
     const quizzesCount = validQuizzes.length;
 
@@ -995,7 +1041,7 @@ export const getSeriesBySlug = query({
       return sum + words;
     }, 0);
 
-    const blogMinutes = 
+    const blogMinutes =
       totalBlogWords === 0 ? 0 : Math.max(1, Math.ceil(totalBlogWords / 200));
 
     let totalQuizSeconds = 0;
@@ -1045,6 +1091,7 @@ export const getSeriesBySlug = query({
             profilePicUrl,
           }
         : null,
+      items,
       blogs: validBlogs,
       quizzes: validQuizzes,
       articlesCount,
