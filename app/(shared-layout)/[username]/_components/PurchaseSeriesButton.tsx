@@ -11,6 +11,7 @@ import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getCurrencySymbol } from "./LeftSidebarArticleSeries";
 import { Check, Loader2, ArrowRight } from "lucide-react";
+import { SignInDialog } from "@/components/web/SignInDialog";
 
 interface PurchaseSeriesButtonProps {
   series: FunctionReturnType<typeof api.series.getSeriesBySlug>;
@@ -143,6 +144,14 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
                             </>
                         )}
                     </Button>
+
+                    <SignInDialog
+                        open={isSignInDialogOpen}
+                        onOpenChange={setIsSignInDialogOpen}
+                        onSignInSuccess={() => {
+                            setPendingCheckoutSeriesId(series._id);
+                        }}
+                    />
                 </div>
             )}
         </>
