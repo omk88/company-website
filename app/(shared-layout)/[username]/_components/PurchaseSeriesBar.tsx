@@ -7,7 +7,6 @@ import { useAction, useConvexAuth, useQuery } from "convex/react";
 import { FunctionReturnType } from "convex/server";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { getCurrencySymbol } from "./LeftSidebarArticleSeries";
@@ -19,7 +18,6 @@ interface PurchaseSeriesBarProps {
 }
 
 export function PurchaseSeriesBar({ series }: PurchaseSeriesBarProps) {
-  const router = useRouter();
   const currentUser = useCurrentUser();
 
   const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();

@@ -8,17 +8,15 @@ import {
 } from "@/components/ui/sidebar";
 import Image from "next/image";
 import { formatSmartDate, ProfileHoverCard } from "@/components/web/ProfileHoverCard";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { getGradientDataUrl } from "@/data/themes";
 import { FunctionReturnType } from "convex/server";
 import { api } from "@/convex/_generated/api";
 import { cn } from "cn";
-import { formatReadTime, parseRawHeadingsFromMarkdown } from "./RightSidebarArticleSeries";
-import { ChartNoAxesColumn, ChevronRight, List, Package } from "lucide-react";
+import { parseRawHeadingsFromMarkdown } from "./RightSidebarArticleSeries";
 import React from "react";
-import Link from "next/link";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Progress } from "@/components/ui/progress";
+import { PurchaseSeriesButton } from "./PurchaseSeriesButton";
 
 interface LeftSidebarArticleSeriesProps {
   series: FunctionReturnType<typeof api.series.getSeriesBySlug>;
@@ -41,8 +39,6 @@ export function getCurrencySymbol(currencyCode: string, locale: string = "en-US"
 
 export function LeftSidebarArticleSeries({ series }: LeftSidebarArticleSeriesProps) {
 
-  const [isExpanded, setIsExpanded] = useState(false);
-
   const resolvedThemeName = series?.profile?.themeName ?? "";
   const resolvedAvatarVariant = series?.profile?.avatarVariant ?? 0;
 
@@ -53,10 +49,6 @@ export function LeftSidebarArticleSeries({ series }: LeftSidebarArticleSeriesPro
   const avatarSrc = series?.profile?.profilePicUrl || gradientAvatarUrl;
 
   const [openItems, setOpenItems] = React.useState<Record<string, boolean>>({});
-
-  const toggleItem = (id: string) => {
-    setOpenItems((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
 
   type BlogItem = NonNullable<NonNullable<FunctionReturnType<typeof api.series.getSeriesBySlug>>["blogs"]>[number];
 
@@ -77,8 +69,6 @@ export function LeftSidebarArticleSeries({ series }: LeftSidebarArticleSeriesPro
         processedTopics: parseRawHeadingsFromMarkdown(blog.content),
       }));
   }, [series?.blogs]);
-
-  const hasAnyTopics = blogsWithTopics.some((blog) => blog.processedTopics.length > 0);
 
   const progress = Math.max(
     0,
@@ -191,6 +181,8 @@ export function LeftSidebarArticleSeries({ series }: LeftSidebarArticleSeriesPro
                 }
               </div>
             </div>
+
+            <PurchaseSeriesButton series={series} />
           </div>
         </SidebarGroup>
       </SidebarContent>
