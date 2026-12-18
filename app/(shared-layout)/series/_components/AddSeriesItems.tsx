@@ -6,18 +6,62 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { BlogCard } from "@/components/web/BlogCard";
+import QuizCard from "@/components/web/QuizCard";
 import { api } from "@/convex/_generated/api";
 import { Doc } from "@/convex/_generated/dataModel";
 import { SeriesOrderedItem, useSeriesStore } from "@/stores/useSeriesStore";
 import { usePaginatedQuery } from "convex/react";
 import { Check, GripVertical, Loader2, Plus, Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AddQuizModal } from "./AddQuizModal";
-import QuizCard from "@/components/web/QuizCard";
+
+const SeriesItemCard = memo(function SeriesItemCard({
+  item,
+  isAuthenticated,
+}: {
+  item: SeriesOrderedItem;
+  isAuthenticated: boolean;
+}) {
+  if (item.kind === "article") {
+    const blog = item.blog;
+    return (
+      <BlogCard 
+        id={blog._id}
+        blogTitleId={blog.blogTitleId}
+        imageUrl={blog.imageUrl}
+        displayName={blog.displayName}
+        username={blog.username}
+        title={blog.title}
+        subtitle={blog.subtitle}
+        totalViews={blog.totalViews}
+        likes={blog.likes}
+        commentCount={blog.commentCount}
+        date={blog._creationTime}
+        readTime={blog.readTime}
+        tags={blog.tags}
+        maxScrollPercent={blog.maxScrollPercent}
+        variant="compact"
+      />
+    );
+  }
+
+  const quiz = item.quiz;
+  return (
+    <QuizCard 
+      title={quiz.title}
+      description={quiz.description}
+      date={quiz._creationTime}
+      questionCount={quiz.questionCount ?? quiz.questions?.length ?? 0}
+      slug={quiz.slug}
+      isAuthenticated={isAuthenticated}
+    />
+  );
+});
 
 export function AddSeriesItems() {
   const currentUser = useCurrentUser();
   const authorId = currentUser?.userId;
+  const isAuthenticated = Boolean(currentUser);
 
   const {
     results: userBlogs,
@@ -35,20 +79,27 @@ export function AddSeriesItems() {
   const removeOrderedItem = useSeriesStore((state) => state.removeOrderedItem);
 
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(
-    null
-  );
-  const [dragOffset, setDragOffset] = useState<{ x: number; y: number }>({
-    x: 0,
-    y: 0,
-  });
+  const [draggedSnapshot, setDraggedSnapshot] = useState<SeriesOrderedItem | null>(null);
   const [dragWidth, setDragWidth] = useState<number | null>(null);
-  const [dragHeight, setDragHeight] = useState<number | null>(null);
   const [isAddArticlesModalOpen, setIsAddArticlesModalOpen] = useState(false);
   const [isAddQuizModalOpen, setIsAddQuizModalOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const ghostRef = useRef<HTMLDivElement>(null);
+  const itemRefs = useRef<Array<HTMLLIElement | null>>([]);
+  const draggedIndexRef = useRef<number | null>(null);
+  const orderedItemsRef = useRef<SeriesOrderedItem[]>(orderedItems);
+  const dragOffsetRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const dragSizeRef = useRef<{ width: number; height: number }>({
+    width: 0,
+    height: 0,
+  });
+  const lastSwapAtRef = useRef<number>(0);
+
+  useEffect(() => {
+    orderedItemsRef.current = orderedItems;
+  }, [orderedItems]);
 
   const filteredBlogs = useMemo(() => {
     if (!userBlogs) return [];
@@ -61,53 +112,92 @@ export function AddSeriesItems() {
     );
   }, [userBlogs, searchQuery]);
 
+  const stopDragging = useCallback(() => {
+    draggedIndexRef.current = null;
+    setDraggedIndex(null);
+    setDraggedSnapshot(null);
+    setDragWidth(null);
+    document.documentElement.removeAttribute("data-series-dragging");
+  }, []);
+
   useEffect(() => {
+    if (draggedIndex === null) return;
+
     const handleMouseMove = (e: MouseEvent) => {
-      if (draggedIndex !== null && dragWidth !== null && dragHeight !== null) {
-        const minX = 0;
-        const maxX = window.innerWidth - dragWidth;
-        const minY = 0;
-        const maxY = window.innerHeight - dragHeight;
+      const ghost = ghostRef.current;
+      const { width, height } = dragSizeRef.current;
 
-        const rawX = e.clientX - dragOffset.x;
-        const rawY = e.clientY - dragOffset.y;
+      const minX = 0;
+      const maxX = Math.max(0, window.innerWidth - width);
+      const minY = 0;
+      const maxY = Math.max(0, window.innerHeight - height);
 
-        const clampedX = Math.max(minX, Math.min(rawX, maxX));
-        const clampedY = Math.max(minY, Math.min(rawY, maxY));
+      const x = Math.max(
+        minX,
+        Math.min(e.clientX - dragOffsetRef.current.x, maxX)
+      );
+      const y = Math.max(
+        minY,
+        Math.min(e.clientY - dragOffsetRef.current.y, maxY)
+      );
 
-        setMousePos({
-          x: clampedX + dragOffset.x,
-          y: clampedY + dragOffset.y,
-        });
+      if (ghost) {
+        ghost.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+      }
+
+      const activeIndex = draggedIndexRef.current;
+      if (activeIndex === null) return;
+
+      const now = performance.now();
+      if (now - lastSwapAtRef.current < 0) return;
+
+      const currentList = orderedItemsRef.current;
+      for (let i = 0; i < currentList.length; i++) {
+        if (i === activeIndex) continue;
+        const rowEl = itemRefs.current[i];
+        if (!rowEl) continue;
+
+        const rect = rowEl.getBoundingClientRect();
+        const midpoint = rect.top + rect.height / 2;
+
+        const shouldSwapDown = i > activeIndex && e.clientY > midpoint + 8;
+        const shouldSwapUp = i < activeIndex && e.clientY < midpoint - 8;
+
+        if (shouldSwapDown || shouldSwapUp) {
+          const updated = [...currentList];
+          const [moved] = updated.splice(activeIndex, 1);
+          updated.splice(i, 0, moved);
+
+          lastSwapAtRef.current = now;
+          draggedIndexRef.current = i;
+          orderedItemsRef.current = updated;
+          setDraggedIndex(i);
+          setOrderedItems(updated);
+          break;
+        }
       }
     };
 
     const handleMouseUp = () => {
-      setDraggedIndex(null);
-      setMousePos(null);
-      setDragWidth(null);
-      setDragHeight(null);
+      stopDragging();
     };
 
-    let styleEl: HTMLStyleElement | null = null;
-
-    if (draggedIndex !== null) {
-      window.addEventListener("mousemove", handleMouseMove);
-      window.addEventListener("mouseup", handleMouseUp);
-
-      styleEl = document.createElement("style");
-      styleEl.innerHTML = `* { cursor: grabbing !important }`;
-      document.head.appendChild(styleEl);
-    }
+    window.addEventListener("mousemove", handleMouseMove, { passive: true });
+    window.addEventListener("mouseup", handleMouseUp);
+    window.addEventListener("blur", stopDragging);
 
     return () => {
       window.removeEventListener("mousemove", handleMouseMove);
       window.removeEventListener("mouseup", handleMouseUp);
-      if (styleEl) {
-        styleEl.remove();
-      }
+      window.removeEventListener("blur", stopDragging);
     };
-  }, [draggedIndex, dragOffset, dragWidth, dragHeight]);
+  }, [draggedIndex, setOrderedItems, stopDragging]);
+
+  useEffect(() => {
+    return () => {
+      stopDragging();
+    };
+  }, [stopDragging]);
 
   const handleMouseDown = (
     e: React.MouseEvent,
@@ -115,26 +205,32 @@ export function AddSeriesItems() {
     itemElement: HTMLElement
   ) => {
     e.preventDefault();
+    const item = orderedItems[index];
+    if (!item) return;
+
     const rect = itemElement.getBoundingClientRect();
-    setDraggedIndex(index);
-    setMousePos({ x: e.clientX, y: e.clientY });
-    setDragOffset({
+    draggedIndexRef.current = index;
+    lastSwapAtRef.current = 0;
+    dragOffsetRef.current = {
       x: e.clientX - rect.left,
       y: e.clientY - rect.top,
-    });
+    };
+    dragSizeRef.current = {
+      width: rect.width,
+      height: rect.height,
+    };
+
+    document.documentElement.setAttribute("data-series-dragging", "true");
+    setDraggedSnapshot(item);
     setDragWidth(rect.width);
-    setDragHeight(rect.height);
-  };
-
-  const handleMouseEnter = (index: number) => {
-    if (draggedIndex === null || draggedIndex === index) return;
-    
-    const updated = [...orderedItems];
-    const [moved] = updated.splice(draggedIndex, 1);
-    updated.splice(index, 0, moved);
-
     setDraggedIndex(index);
-    setOrderedItems(updated);
+
+    requestAnimationFrame(() => {
+      const ghost = ghostRef.current;
+      if (ghost) {
+        ghost.style.transform = `translate3d(${rect.left}px, ${rect.top}px, 0)`;
+      }
+    });
   };
 
   const handleToggleBlog = (blog: Doc<"blogs">) => {
@@ -152,57 +248,17 @@ export function AddSeriesItems() {
     }
   };
 
-  const handleQuizCreated = (quiz: any) => {
-    const uid = quiz._id ? `quiz-${quiz._id}` : `quiz-${crypto.randomUUID()}`;
-    addOrderedItem({
-      uid,
-      kind: "quiz",
-      quiz,
-    });
-  };
-
-  const renderCard = (item: SeriesOrderedItem) => {
-    if (item.kind === "article") {
-      const blog = item.blog;
-      return (
-        <BlogCard 
-          id={blog._id}
-          blogTitleId={blog.blogTitleId}
-          imageUrl={blog.imageUrl}
-          displayName={blog.displayName}
-          username={blog.username}
-          title={blog.title}
-          subtitle={blog.subtitle}
-          totalViews={blog.totalViews}
-          likes={blog.likes}
-          commentCount={blog.commentCount}
-          date={blog._creationTime}
-          readTime={blog.readTime}
-          tags={blog.tags}
-          maxScrollPercent={blog.maxScrollPercent}
-          variant="compact"
-        />
-      );
-    }
-
-  const quiz = item.quiz;
-    return (
-      <QuizCard
-        title={quiz.title}
-        description={quiz.description}
-        date={quiz._creationTime}
-        questionCount={quiz.questionCount ?? quiz.questions?.length ?? 0}
-        slug={quiz.slug}
-        isAuthenticated={Boolean(currentUser)}
-      />
-    );
-  };
-
-  const draggedItem = draggedIndex !== null ? orderedItems[draggedIndex] : null;
-
   return (
     <div className="w-full">
-      <div className="sticky top-16 z-25 flex items-center justify-between bg-background py-2 border-b border-zinc-100 dark:border-zinc-800">
+      <style jsx global>{`
+        html[data-series-dragging="true"],
+        html[data-series-dragging="true"] * {
+          cursor: grabbing !important;
+          user-select: none !important;
+        }
+      `}</style>
+      
+      <div className="sticky top-16 z-[25] flex items-center justify-between bg-background py-2 border-b border-zinc-100 dark:border-zinc-800">
         <div className="flex flex-row gap-1.5">
           <Button
             variant="ghost"
@@ -227,16 +283,16 @@ export function AddSeriesItems() {
       </div>
 
       <div className="w-full px-0 py-2" ref={containerRef}>
-        {draggedItem && mousePos && dragWidth !== null && (
+        {draggedSnapshot && dragWidth !== null && (
           <div
-            className="fixed pointer-events-none z-50 bg-background rounded-xl overflow-hidden shadow-xl"
-            style={{
-              top: mousePos.y - dragOffset.y,
-              left: mousePos.x - dragOffset.x,
-              width: `${dragWidth}px`,
-            }}
+            ref={ghostRef}
+            className="fixed top-0 left-0 pointer-events-none z-50 bg-background rounded-xl overflow-hidden shadow-xl will-change-transform"
+            style={{ width: `${dragWidth}px` }}
           >
-            {renderCard(draggedItem)}
+            <SeriesItemCard 
+              item={draggedSnapshot}
+              isAuthenticated={isAuthenticated}
+            />
           </div>
         )}
 
@@ -245,7 +301,7 @@ export function AddSeriesItems() {
             <ul className="flex flex-col gap-4 w-full">
               {orderedItems.map((item, index) => {
                 const isBeingDragged = draggedIndex === index;
-                const label =
+                const label = 
                   item.kind === "article"
                     ? `Item ${index + 1} · Article`
                     : `Item ${index + 1} · Quiz`;
@@ -253,7 +309,9 @@ export function AddSeriesItems() {
                 return (
                   <li
                     key={item.uid}
-                    onMouseEnter={() => handleMouseEnter(index)}
+                    ref={(el) => {
+                      itemRefs.current[index] = el;
+                    }}
                     className="flex flex-col gap-1.5 group relative w-full"
                   >
                     <div className="flex items-center justify-between px-1">
@@ -298,7 +356,10 @@ export function AddSeriesItems() {
                           : "opacity-100"
                       }`}
                     >
-                      {renderCard(item)}
+                      <SeriesItemCard 
+                        item={item}
+                        isAuthenticated={isAuthenticated}
+                      />
                     </div>
                   </li>
                 );
@@ -311,7 +372,7 @@ export function AddSeriesItems() {
           open={isAddArticlesModalOpen}
           onOpenChange={setIsAddArticlesModalOpen}
         >
-          <DialogContent className="sm:max-w-[500px]">
+          <DialogContent className="sm:max-w-[500px]" >
             <DialogHeader>
               <DialogTitle>Add Articles to Series</DialogTitle>
               <DialogDescription>
@@ -363,7 +424,7 @@ export function AddSeriesItems() {
                             {blog.title}
                           </span>
                           <span className="text-xs text-zinc-400 truncate">
-                            {blog.subtitle || "No subtitle"}
+                            {blog.subtitle}
                           </span>
                         </div>
 
@@ -393,7 +454,7 @@ export function AddSeriesItems() {
           </DialogContent>
         </Dialog>
 
-        <AddQuizModal
+        <AddQuizModal 
           open={isAddQuizModalOpen}
           onOpenChange={setIsAddQuizModalOpen}
         />
