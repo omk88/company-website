@@ -32,7 +32,7 @@ export default function SignIn() {
             </TabsTrigger>
           </TabsList>
           <div className="min-h-[570px] flex flex-col justify-start mt-4">
-            <TabsContent value="signup"><SignUpForm callbackURL="/"/></TabsContent>
+            <TabsContent value="signup"><SignUpForm /></TabsContent>
             <TabsContent value="signin"><SignInForm callbackURL="/"/></TabsContent>
           </div>
         </Tabs>

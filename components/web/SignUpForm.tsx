@@ -14,12 +14,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
-interface SignUpFormProps {
-    callbackURL?: string;
-    onSuccess?: () => void;
-}
-
-export default function SignUpForm({ callbackURL, onSuccess }: SignUpFormProps) {
+export default function SignUpForm() {
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -56,11 +51,6 @@ export default function SignUpForm({ callbackURL, onSuccess }: SignUpFormProps) 
             },
             onSuccess: async () => {
                 toast.success("Account created successfully!");
-
-                if (onSuccess) {
-                    onSuccess();
-                    return;
-                }
                 
                 router.push("/api/profile-callback"); 
                 router.refresh();
@@ -75,7 +65,7 @@ export default function SignUpForm({ callbackURL, onSuccess }: SignUpFormProps) 
     const handleGoogleSignIn = async () => {
         await authClient.signIn.social({
             provider: "google",
-            callbackURL: callbackURL || "/api/profile-callback", 
+            callbackURL: "/api/profile-callback", 
         });
     };
     
