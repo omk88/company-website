@@ -3,7 +3,9 @@
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
 import { StagedQuizQuestion, useSeriesStore } from "@/stores/useSeriesStore";
@@ -186,14 +188,14 @@ export function AddQuizModal({
               size="sm"
               disabled={isSaving}
               onClick={addQuestion}
-              className="gap-1"
+              className="cursor-pointer gap-1"
             >
               <Plus className="h-3.5 w-3.5" />
               Add Question
             </Button>
           </div>
 
-          <ScrollArea className="max-h-[45vh] pr-3">
+          <ScrollArea scrollbarWidth={4} className="max-h-[25vh] pr-2">
             <div className="flex flex-col gap-3">
               {questions.map((question, qIndex) => (
                 <div
@@ -206,26 +208,34 @@ export function AddQuizModal({
                     </span>
 
                     <div className="flex items-center gap-1.5">
-                      <select
+                      <Select
                         value={question.type}
                         disabled={isSaving}
-                        onChange={(e) => {
-                          const nextType = e.target.value as QuestionType;
+                        onValueChange={(value) => {
+                          const nextType = value as QuestionType;
                           updateQuestion(qIndex, (q) => ({
                             ...q,
                             type: nextType,
                             options:
                               nextType === "true_false"
-                              ? ["True", "False"]
-                              : ["", "", "", ""],
+                                ? ["True", "False"]
+                                : ["", "", "", ""],
                             correctOptionIndex: 0,
                           }));
                         }}
-                        className="h-7 rounded-md border border-zinc-200 dark:border-zinc-800 bg-background px-2 text-xs"
                       >
-                        <option value="multiple_choice">Multiple Choice</option>
-                        <option value="true_false">True / False</option>
-                      </select>
+                        <SelectTrigger className="h-7 w-[140px] text-xs cursor-pointer">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="multiple_choice" className="text-xs cursor-pointer">
+                            Multiple Choice
+                          </SelectItem>
+                          <SelectItem value="true_false" className="text-xs cursor-pointer">
+                            True / False
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
 
                       {questions.length > 1 && (
                         <Button
@@ -254,38 +264,44 @@ export function AddQuizModal({
                     }
                   />
 
-                  <div className="flex flex-col gap-2">
-                    {question.options.map((opt, optIndex) => (
-                      <div key={optIndex} className="flex items-center gap-2">
-                        <input 
-                          type="radio"
-                          name={`correct-answer-${qIndex}`}
-                          checked={question.correctOptionIndex === optIndex}
-                          disabled={isSaving}
-                          onChange={() =>
-                            updateQuestion(qIndex, (q) => ({
-                              ...q,
-                              correctOptionIndex: optIndex,
-                            }))
-                          }
-                          title="Mark as correct answer"
-                          className="h-4 w-4 accent-emerald-600 cursor-pointer"
-                        />
-                        <Input 
-                          placeholder={`Option ${optIndex + 1}`}
-                          value={opt}
-                          disabled={isSaving || question.type === "true_false"}
-                          onChange={(e) =>
-                            updateQuestion(qIndex, (q) => {
-                              const nextOptions = [...q.options];
-                              nextOptions[optIndex] = e.target.value;
-                              return { ...q, options: nextOptions };
-                            })
-                          }
-                        />
-                      </div>
-                    ))}
-                  </div>
+                  <RadioGroup
+                    value={String(question.correctOptionIndex)}
+                    disabled={isSaving}
+                    onValueChange={(value) => {
+                      const nextIndex = Number(value);
+                      updateQuestion(qIndex, (q) => ({
+                        ...q,
+                        correctOptionIndex: nextIndex,
+                      }));
+                    }}
+                    className="flex flex-col gap-2"
+                  >
+                    {question.options.map((opt, optIndex) => {
+                      const itemId = `q-${qIndex}-opt-${optIndex}`
+                      return (
+                        <div key={optIndex} className="flex items-center gap-2">
+                          <RadioGroupItem 
+                            id={itemId}
+                            value={String(optIndex)}
+                            aria-label={`Mark option ${optIndex + 1} as correct answer`}
+                            className="cursor-pointer"
+                          />
+                          <Input 
+                            placeholder={`Option ${optIndex + 1}`}
+                            value={opt}
+                            disabled={isSaving || question.type === "true_false"}
+                            onChange={(e) => 
+                              updateQuestion(qIndex, (q) => {
+                                const nextOptions = [...q.options];
+                                nextOptions[optIndex] = e.target.value;
+                                return { ...q, options: nextOptions };
+                              })
+                            }
+                          />
+                        </div>
+                      );
+                    })}
+                  </RadioGroup>
 
                   <Input 
                     placeholder="Explanation (optional)"
@@ -317,7 +333,7 @@ export function AddQuizModal({
             >
               Cancel
             </Button>
-            <Button type="submit" disabled={isSaving} className="gap-1.5">
+            <Button type="submit" disabled={isSaving} className="cursor-pointer gap-1.5">
               {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               {isSaving ? "Saving..." : "Save"}
             </Button>
