@@ -14,7 +14,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 
-export default function SignUpForm() {
+interface SignUpFormProps {
+    onSuccess?: () => void;
+}
+
+export default function SignUpForm({ onSuccess }: SignUpFormProps) {
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -51,6 +55,11 @@ export default function SignUpForm() {
             },
             onSuccess: async () => {
                 toast.success("Account created successfully!");
+
+                if (onSuccess) {
+                    onSuccess();
+                    return;
+                }
                 
                 router.push("/api/profile-callback"); 
                 router.refresh();
