@@ -37,7 +37,7 @@ export function SidebarNav({ isHorizontal = false }: SidebarNavProps) {
     if (item.requiresAuth && !currentUser) {
       toast.error("You must be logged in to view your feed.", {
         action: {
-          label: "Sign in",
+          label: "Sign In",
           onClick: () => router.push("/sign-in"),
         },
       });

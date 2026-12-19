@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { getCurrencySymbol } from "./LeftSidebarArticleSeries";
 import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { SignInDialog } from "@/components/web/SignInDialog";
+import { useRouter } from "next/navigation";
 
 const CHECKOUT_COOKIE = "taqtiq_checkout_series_id";
 
@@ -21,6 +22,7 @@ interface PurchaseSeriesButtonProps {
 
 export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
     const currentUser = useCurrentUser();
+    const router = useRouter();
     
     const { isAuthenticated, isLoading } = useConvexAuth();
     const [pendingCheckoutSeriesId, setPendingCheckoutSeriesId] = 
@@ -69,7 +71,12 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
         hasHandledPurchaseToast.current = true;
 
         if (purchaseStatus === "success") {
-            toast.success("Course purchased!");
+            toast.success("Course purchased! You can view your courses in your library.", {
+                action: {
+                    label: "My Library",
+                    onClick: () => router.push(`/${currentUser?.profile?.username}/library`),
+                },
+            });
         } else if (purchaseStatus === "cancelled") {
             toast.info("Checkout cancelled.");
         }
