@@ -175,7 +175,7 @@ const ScrollBar = React.forwardRef<
             ...(thumbColor ? { backgroundColor: thumbColor } : {}),
           }}
           className={cn(
-            "relative flex-1 rounded-full bg-border transition-colors",
+            "relative flex-1 rounded-full bg-zinc-400/75 hover:bg-zinc-500/90 dark:bg-zinc-300/60 dark:hover:bg-zinc-200/80 transition-colors",
             thumbClassName
           )}
         />
