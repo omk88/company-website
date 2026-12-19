@@ -7,26 +7,30 @@ import { Id } from "@/convex/_generated/dataModel";
 import { useAction, useConvexAuth, useQuery } from "convex/react";
 import { FunctionReturnType } from "convex/server";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { getCurrencySymbol } from "./LeftSidebarArticleSeries";
-import { Check, Loader2, ArrowRight } from "lucide-react";
+import { ArrowRight, Check, Loader2 } from "lucide-react";
 import { SignInDialog } from "@/components/web/SignInDialog";
 
+const CHECKOUT_COOKIE = "taqtiq_checkout_series_id";
+
 interface PurchaseSeriesButtonProps {
-  series: FunctionReturnType<typeof api.series.getSeriesBySlug>;
+    series: FunctionReturnType<typeof api.series.getSeriesBySlug>;
 }
 
 export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
-
     const currentUser = useCurrentUser();
-
-    const { isAuthenticated, isLoading: isAuthLoading } = useConvexAuth();
-    const [pendingCheckoutSeriesId, setPendingCheckoutSeriesId] = useState<Id<"series"> | null>(null);
+    
+    const { isAuthenticated, isLoading } = useConvexAuth();
+    const [pendingCheckoutSeriesId, setPendingCheckoutSeriesId] = 
+        useState<Id<"series"> | null>(null);
 
     const createCheckout = useAction(api.stripe.createCourseCheckoutSession);
     const [isCheckoutLoading, setIsCheckoutLoading] = useState(false);
     const [isSignInDialogOpen, setIsSignInDialogOpen] = useState(false);
+
+    const hasHandledPurchaseToast = useRef(false);
 
     const shouldCheckPurchase = Boolean(
         series?._id && (isAuthenticated || currentUser)
@@ -38,11 +42,12 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
     );
 
     const hasPurchased = Boolean(purchaseState?.hasPurchased);
-
+    
     const startCheckout = useCallback(
         async (seriesId: Id<"series">) => {
             try {
                 setIsCheckoutLoading(true);
+                document.cookie = `${CHECKOUT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
                 const { url } = await createCheckout({ seriesId });
                 window.location.href = url;
             } catch (error) {
@@ -51,11 +56,30 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
                 setIsCheckoutLoading(false);
             }
         },
-            [createCheckout]
+        [createCheckout]
     );
 
     useEffect(() => {
-        if (!pendingCheckoutSeriesId || isAuthLoading) return;
+        if (hasHandledPurchaseToast.current) return;
+
+        const url = new URL(window.location.href);
+        const purchaseStatus = url.searchParams.get("purchase");
+        if (!purchaseStatus) return;
+
+        hasHandledPurchaseToast.current = true;
+
+        if (purchaseStatus === "success") {
+            toast.success("Course purchased!");
+        } else if (purchaseStatus === "cancelled") {
+            toast.info("Checkout cancelled.");
+        }
+
+        url.searchParams.delete("purchase");
+        window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+    }, []);
+
+    useEffect(() => {
+        if (!pendingCheckoutSeriesId || isLoading) return;
 
         if (isAuthenticated || currentUser) {
             const seriesIdToCheckout = pendingCheckoutSeriesId;
@@ -64,7 +88,7 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
         }
     }, [
         pendingCheckoutSeriesId,
-        isAuthLoading,
+        isLoading,
         isAuthenticated,
         currentUser,
         startCheckout,
@@ -75,8 +99,8 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
     }
 
     const isOwnSeries = Boolean(
-        currentUser?.userId &&
-            series.profile?.userId &&
+        currentUser?.userId && 
+            series.profile?.userId && 
             currentUser.userId === series.profile.userId
     );
 
@@ -85,8 +109,6 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
     if (!isOwnSeries && isFree) {
         return null;
     }
-
-    const CHECKOUT_COOKIE = "taqtiq_checkout_series_id";
 
     const handlePurchase = async () => {
         if (!series._id || hasPurchased) return;
@@ -106,14 +128,8 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
     return (
         <>
             {isOwnSeries ? (
-                <Button
-                    type="button"
-                    size="sm"
-                    className="cursor-pointer w-fit ml-auto"
-                >
-                    <Link href={`/series/edit/${series.slug}`}>
-                        Edit Series
-                    </Link>
+                <Button type="button" size="sm" className="cursor-pointer w-fit ml-auto">
+                    <Link href={`/series/edit/${series.slug}`}>Edit Series</Link>
                 </Button>
             ) : (
                 <div className="ml-auto flex items-center gap-3">
@@ -141,7 +157,7 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
                         ) : isCheckoutLoading ? (
                             <>
                                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                Redirecting to checkout...
+                                Redirecting to Checkout...
                             </>
                         ) : (
                             <>
