@@ -5,7 +5,6 @@ import { SidebarProvider } from "@/components/ui/sidebar";
 import { LeftSidebarArticleSeries } from "../../_components/LeftSidebarArticleSeries";
 import { RightSidebarArticleSeries } from "../../_components/RightSidebarArticleSeries";
 import { SeriesItems } from "../../_components/SeriesItems";
-import { PurchaseSeriesBar } from "../../_components/PurchaseSeriesBar";
 import { fetchAuthQuery } from "@/lib/auth-server";
 
 interface ArticleSeriesPageProps {
