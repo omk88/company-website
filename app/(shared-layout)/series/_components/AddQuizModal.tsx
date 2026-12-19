@@ -12,6 +12,7 @@ import { StagedQuizQuestion, useSeriesStore } from "@/stores/useSeriesStore";
 import { useMutation } from "convex/react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 type QuestionType = "multiple_choice" | "true_false";
 
@@ -47,14 +48,12 @@ export function AddQuizModal({
     makeQuestion(),
   ]);
   const [isSaving, setIsSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const resetForm = () => {
     setTitle("");
     setDescription("");
     setQuestions([makeQuestion()]);
     setIsSaving(false);
-    setError(null);
   };
 
   const addQuestion = () => {
@@ -77,13 +76,12 @@ export function AddQuizModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSaving) return;
-    setError(null);
 
     const trimmedTitle = title.trim();
     const trimmedDescription = description.trim();
 
     if (!trimmedTitle) {
-      setError("Please enter a quiz title.");
+      toast.error("Enter a quiz title.");
       return;
     }
 
@@ -103,7 +101,7 @@ export function AddQuizModal({
       );
 
     if (cleanedQuestions.length === 0) {
-      setError("Add at least one complete question with all options filled in.");
+      toast.error("Add at least one complete question with all options filled in.");
       return;
     }
 
@@ -131,7 +129,7 @@ export function AddQuizModal({
       onOpenChange(false);
       onSuccess?.();
     } catch (err: any) {
-      setError(err?.message || "Failed to create quiz.");
+      toast.error(err?.message || "Failed to create quiz.");
       setIsSaving(false);
     }
   };
@@ -318,8 +316,6 @@ export function AddQuizModal({
               ))}
             </div>
           </ScrollArea>
-
-          {error && <p className="text-xs text-red-500">{error}</p>}
 
           <DialogFooter>
             <Button
