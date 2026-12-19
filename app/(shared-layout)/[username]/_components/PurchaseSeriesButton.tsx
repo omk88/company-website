@@ -57,8 +57,6 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
     useEffect(() => {
         if (!pendingCheckoutSeriesId || isAuthLoading) return;
 
-        console.log("COMMON BRUHHH");
-
         if (isAuthenticated || currentUser) {
             const seriesIdToCheckout = pendingCheckoutSeriesId;
             setPendingCheckoutSeriesId(null);
@@ -88,10 +86,16 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
         return null;
     }
 
+    const CHECKOUT_COOKIE = "taqtiq_checkout_series_id";
+
     const handlePurchase = async () => {
         if (!series._id || hasPurchased) return;
 
         if (!currentUser) {
+            document.cookie = `${CHECKOUT_COOKIE}=${encodeURIComponent(
+                series._id
+            )}; Path=/; Max-Age=600; SameSite=Lax`;
+
             setIsSignInDialogOpen(true);
             return;
         }
@@ -147,9 +151,14 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
                         )}
                     </Button>
 
-                    <SignInDialog
+                    <SignInDialog 
                         open={isSignInDialogOpen}
-                        onOpenChange={setIsSignInDialogOpen}
+                        onOpenChange={(open) => {
+                            setIsSignInDialogOpen(open);
+                            if (!open && !currentUser) {
+                                document.cookie = `${CHECKOUT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+                            }
+                        }}
                         onSignInSuccess={() => {
                             setPendingCheckoutSeriesId(series._id);
                         }}

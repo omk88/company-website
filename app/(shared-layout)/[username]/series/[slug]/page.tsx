@@ -135,8 +135,6 @@ export default async function ArticleSeriesPage({ params }: ArticleSeriesPagePro
                     </aside>
                 </div>
             </SidebarProvider>
-
-            {/*<PurchaseSeriesBar series={series} />*/}
         </div>
     );
 }
