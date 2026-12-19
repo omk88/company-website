@@ -430,6 +430,7 @@ export function LeftSidebarCreateArticleSeries({
         <ScrollArea
           scrollbarSide="left"
           scrollbarWidth={4}
+          leftOffset={2}
           className="h-[calc(100vh-4rem)] w-full"
         >
           <div dir="ltr" className="text-left">
