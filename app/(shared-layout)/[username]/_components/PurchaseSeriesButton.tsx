@@ -57,6 +57,8 @@ export function PurchaseSeriesButton({ series }: PurchaseSeriesButtonProps) {
     useEffect(() => {
         if (!pendingCheckoutSeriesId || isAuthLoading) return;
 
+        console.log("COMMON BRUHHH");
+
         if (isAuthenticated || currentUser) {
             const seriesIdToCheckout = pendingCheckoutSeriesId;
             setPendingCheckoutSeriesId(null);

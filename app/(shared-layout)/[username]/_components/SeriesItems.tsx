@@ -133,7 +133,7 @@ export function SeriesItems({ slug, preloadedData }: SeriesItemsProps) {
   let quizNumber = 0;
 
   return (
-    <div className="w-full p-2 pb-24">
+    <div className="w-full p-2">
       <div className="w-full mx-auto">
         {isInitialLoading ? (
           <ul className="flex flex-col gap-4">
