@@ -21,7 +21,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { Clock, ImagePlus, Loader2, X } from "lucide-react";
 import Image from "next/image";
 import { useCurrentUser } from "@/app/ConvexClientProvider";
@@ -428,8 +428,9 @@ export function LeftSidebarCreateArticleSeries({
     >
       <SidebarContent className="!p-0 w-full">
         <ScrollArea
-          dir="rtl"
-          className="h-[calc(100vh-4rem)] w-full [&>div>div]:!block"
+          scrollbarSide="left"
+          scrollbarWidth={4}
+          className="h-[calc(100vh-4rem)] w-full"
         >
           <div dir="ltr" className="text-left">
             <SidebarGroup className="pt-3 !px-2 w-full">

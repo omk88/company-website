@@ -13,6 +13,10 @@ interface ScrollAreaProps
   scrollbarInset?: number;
   scrollbarSide?: "left" | "right";
   rightOffset?: number;
+  leftOffset?: number;
+  scrollbarWidth?: number;
+  scrollbarClassName?: string;
+  scrollbarStyle?: React.CSSProperties;
   thumbColor?: string;
   thumbClassName?: string;
 }
@@ -31,6 +35,10 @@ const ScrollArea = React.forwardRef<
       scrollbarInset = 12,
       scrollbarSide = "right",
       rightOffset = 0,
+      leftOffset = 0,
+      scrollbarWidth,
+      scrollbarClassName,
+      scrollbarStyle,
       thumbColor,
       thumbClassName,
       ...props
@@ -67,6 +75,10 @@ const ScrollArea = React.forwardRef<
           inset={scrollbarInset}
           side={scrollbarSide}
           rightOffset={rightOffset}
+          leftOffset={leftOffset}
+          thickness={scrollbarWidth}
+          className={scrollbarClassName}
+          style={scrollbarStyle}
           thumbColor={thumbColor}
           thumbClassName={thumbClassName}
         />
@@ -88,7 +100,8 @@ interface ScrollBarProps
   inset?: number;
   side?: "left" | "right";
   rightOffset?: number;
-  leftOffset?: number;  
+  leftOffset?: number;
+  thickness?: number;
   thumbColor?: string;
   thumbClassName?: string;
 }
@@ -105,6 +118,7 @@ const ScrollBar = React.forwardRef<
       side = "right",
       rightOffset = 0,
       leftOffset = 0,
+      thickness,
       thumbColor,
       thumbClassName,
       style,
@@ -133,16 +147,24 @@ const ScrollBar = React.forwardRef<
                 }
             : {}),
           ...(isVertical
-              ? side === "left"
-                ? { left: `${leftOffset}px`, right: "auto" }
-                : { right: `${rightOffset}px`, left: "auto" }
-              : {}),
+            ? side === "left"
+              ? { left: `${leftOffset}px`, right: "auto" }
+              : { right: `${rightOffset}px`, left: "auto" }
+            : {}),
+          ...(thickness !== undefined
+            ? isVertical
+              ? { width: `${thickness}px` }
+              : { height: `${thickness}px` }
+            : {}),
           ...style,
         }}
         className={cn(
           "flex touch-none select-none transition-colors absolute z-10",
-          isVertical && "w-2.5 border-l border-l-transparent p-[1px]",
-          orientation === "horizontal" &&
+          isVertical &&
+            thickness === undefined &&
+            "w-2.5 border-l border-l-transparent p-[1px]",
+          !isVertical &&
+            thickness === undefined &&
             "h-2.5 flex-col border-t border-t-transparent p-[1px]",
           className
         )}

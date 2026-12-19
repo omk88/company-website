@@ -92,7 +92,7 @@ export function RightSidebarArticleSeries({ series }: RightSidebarArticleSeriesP
       style={{ height: "calc(100vh - 4rem)" }}
     >
       <SidebarContent className="!p-0 h-full overflow-hidden">
-        <ScrollArea className="h-full w-full">
+        <ScrollArea scrollbarWidth={4} className="h-full w-full">
           <div className="w-[20rem] max-w-full overflow-hidden box-border">
             <SidebarGroup className="pt-4 !px-3 w-full flex flex-col gap-2 overflow-hidden">
 
